@@ -27,6 +27,10 @@ def init_storage_and_defaults() -> None:
 
 async def startup_runtime(app: FastAPI) -> None:
     hub.bind_loop(asyncio.get_running_loop())
+    # Single-user local application: a small worker pool for synchronous endpoints keeps the thread count
+    # low on machines with a strict per-user process limit.
+    import anyio.to_thread
+    anyio.to_thread.current_default_thread_limiter().total_tokens = 8
     init_storage_and_defaults()
     from .core.settings_store import get_setting
     set_level(get_setting("logging_level") or "INFO")

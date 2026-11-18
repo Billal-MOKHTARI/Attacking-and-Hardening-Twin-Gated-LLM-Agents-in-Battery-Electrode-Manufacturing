@@ -23,7 +23,7 @@ log = logging.getLogger("elas.ws")
 THROTTLED_TYPES = {"process", "testbed_state"}
 
 
-@dataclass
+@dataclass(eq=False)  # identity equality and hashing: clients live in a set
 class Client:
     ws: WebSocket
     channel: str

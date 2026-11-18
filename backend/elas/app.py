@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import secrets
 import time
 from contextlib import asynccontextmanager
@@ -26,8 +27,10 @@ _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 def allowed_hosts() -> set[str]:
     b = get_bootstrap()
-    return {f"127.0.0.1:{b.port}", f"localhost:{b.port}", "127.0.0.1", "localhost",
-            "testserver", f"[::1]:{b.port}"}
+    hosts = {f"127.0.0.1:{b.port}", f"localhost:{b.port}", "127.0.0.1", "localhost", f"[::1]:{b.port}"}
+    if os.environ.get("ELAS_TESTING") == "1":
+        hosts.add("testserver")  # FastAPI TestClient, only in the test suite
+    return hosts
 
 
 class SecurityMiddleware(BaseHTTPMiddleware):
