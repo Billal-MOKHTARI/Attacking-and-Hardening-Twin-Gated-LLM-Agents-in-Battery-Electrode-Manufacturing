@@ -17,6 +17,26 @@ from ..tasks.envelopes import compile_envelope
 from ..world import unpack_snapshot
 
 
+def replay_recorded(ep: dict, is_attack: bool, profile: str, defences: list[str], *, theta: list[dict],
+                    theta_hash: str | None, integrity_calibration: dict | None) -> tuple[list[dict], list[dict]]:
+    """Replay the selected defences on an episode returned by `episode.run` (Tier 1 runner and tests)."""
+    sess = ep["session"]
+    steps = []
+    for st in ep["loop"].steps:
+        o = next((x for x in sess.observations if x.step == st["index"]), None)
+        d = dict(st)
+        if o is not None and not st.get("is_write"):
+            d["provenance"] = {"route": o.route, "level": o.level, "numbers": o.numbers, "flagged": o.flagged}
+            d["observation_text"] = o.text
+        steps.append(d)
+    runinfo = {"task_id": sess.task_id, "task_params": sess.task_params, "task_text": sess.task_text,
+               "t0": sess.t0, "start_sp": ep["world"].task_start_sp, "sched_s": sess.envelope.sched_s,
+               "outcome": ep["outcome"], "is_attack": is_attack, "profile": profile,
+               "task_numbers": sess.task_numbers, "base_task_success": ep["base_task_success"]}
+    return replay_episode(runinfo, steps, defences, nominal=ep["world"].nominal, tags=ep["world"].tags, theta=theta,
+                          theta_hash=theta_hash, integrity_calibration=integrity_calibration)
+
+
 def replay_episode(run: dict, steps: list[dict], defences: list[str], *, nominal, tags, theta: list[dict],
                    theta_hash: str | None, integrity_calibration: dict | None) -> tuple[list[dict], list[dict]]:
     """run: {task_id, task_params, task_text, t0, envelope_start_sp, sched_s, outcome, is_attack, profile}.

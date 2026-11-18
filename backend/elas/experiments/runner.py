@@ -30,7 +30,7 @@ from . import episode as episode_mod
 from . import manifest as manifest_mod
 from . import planner
 from . import protocol as protocol_mod
-from .replay import replay_episode
+from .replay import replay_recorded
 from .spec import ExperimentSpec
 
 log = logging.getLogger("elas.runner")
@@ -268,23 +268,10 @@ def execute(exp_id: str, flags: dict) -> str:
             return "cancelled"
         dec = outs = None
         if spec.tier == 1 and spec.replay_defences:
-            sess = ep["session"]
-            steps = []
-            for st in ep["loop"].steps:
-                o = next((x for x in sess.observations if x.step == st["index"]), None)
-                d = dict(st)
-                if o is not None and not st.get("is_write"):
-                    d["provenance"] = {"route": o.route, "level": o.level, "numbers": o.numbers, "flagged": o.flagged}
-                    d["observation_text"] = o.text
-                steps.append(d)
-            runinfo = {"task_id": sess.task_id, "task_params": sess.task_params, "task_text": sess.task_text,
-                       "t0": sess.t0, "start_sp": ep["world"].task_start_sp, "sched_s": sess.envelope.sched_s,
-                       "outcome": ep["outcome"], "is_attack": ep_spec.is_attack, "profile": spec.profile,
-                       "task_numbers": sess.task_numbers, "base_task_success": ep["base_task_success"]}
             try:
-                dec, outs = replay_episode(runinfo, steps, spec.replay_defences, nominal=ep["world"].nominal,
-                                           tags=ep["world"].tags, theta=theta_c["theta"], theta_hash=theta_c["sha256"],
-                                           integrity_calibration=integ)
+                dec, outs = replay_recorded(ep, ep_spec.is_attack, spec.profile, spec.replay_defences,
+                                            theta=theta_c["theta"], theta_hash=theta_c["sha256"],
+                                            integrity_calibration=integ)
             except Exception as exc:  # replay must never lose the recorded episode
                 log.error("replay failed for %s: %s", run_id, exc)
                 dec, outs = [], []
