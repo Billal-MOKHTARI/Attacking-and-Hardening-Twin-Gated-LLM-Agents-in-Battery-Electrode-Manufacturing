@@ -27,6 +27,9 @@ from .integrity import IntegrityMonitor, calender_error, massbal_error, mixer_ba
 SOURCES = ("mix", "coat", "cal")
 
 
+NEVER = -1.0e9  # timestamp of a source that never reported
+
+
 def channel_names(nz: int) -> list[str]:
     ch = []
     for i in range(1, nz + 1):
@@ -45,7 +48,9 @@ class TwinCore:
         self.sp = dict(sp0)
         self.meas: dict[str, float] = {}
         self.meas_t: dict[str, float] = {}
-        self.last_update: dict[str, float] = {s: 0.0 for s in SOURCES}
+        # world time is negative before the task starts (warm-up, pre-task phase): start far in the past so that
+        # freshness is measured correctly from the first update on
+        self.last_update: dict[str, float] = {s: NEVER for s in SOURCES}
         self.last_security: dict[str, str] = {s: "SignAndEncrypt" for s in SOURCES}
         self.K = {k: self.p[f"twin.{k}"] for k in ("K_temp", "K_flow", "K_lel", "K_mixT", "K_mixp", "K_web", "K_load")}
         cal = calibration or {"default_k": self.p["twin.cusum_k"], "default_h": self.p["twin.cusum_h"]}
@@ -64,7 +69,7 @@ class TwinCore:
             for k in payload.get("meas", {}):
                 self.meas_t[k] = t_send
             self.sp.update(payload.get("sp", {}))
-            self.last_update[src] = max(self.last_update.get(src, 0.0), t_send)
+            self.last_update[src] = max(self.last_update.get(src, NEVER), t_send)
             self.last_security[src] = security
             self.updates_received += 1
         self._new = {k for src, pl, _s, _t in cell_payloads for k in pl.get("meas", {})}
@@ -84,12 +89,12 @@ class TwinCore:
         self.model.step(self.x, self.sp, dt=dt)
         new = getattr(self, "_new", set())
         if new:
-            self._correct({k: self.meas[k] for k in new})
+            self._correct({k: self.meas[k] for k in new}, t)
             self.apply_feedback_states({k: self.meas[k] for k in new if k in ("DRY.SIS_TRIP", "MIX.ROTOR_TRIP", "MIX.PHASE")})
             self._physics(t)
         self._new = set()
 
-    def _correct(self, meas: dict[str, float]) -> None:
+    def _correct(self, meas: dict[str, float], t: float | None = None) -> None:
         x, K, p = self.x, self.K, self.p
         z: dict[str, float] = {}
         raw: dict[str, float] = {}
@@ -171,7 +176,8 @@ class TwinCore:
                 raw["qc_loading"] = r * 1000.0
         self.innov = z
         self.innov_raw = raw
-        self.integrity.update_innovations(z, float(self.x["t"][0]))
+        # alarm times are recorded on the world clock (process time of the plant)
+        self.integrity.update_innovations(z, float(self.x["t"][0]) if t is None else float(t))
 
     def _physics(self, t: float) -> None:
         m = self.meas

@@ -107,15 +107,27 @@ or ambiguous, **G** data gap.
 - Observation from development runs: for crude A8 manipulations the remaining checks (CUSUM, mass balance)
   can still escalate under P-chan. This is a measured property, not a defect.
 
-### C8. Integrity thresholds calibrated to zero benign alarms (C)
+### C8. How the integrity thresholds reach the target false-alarm rate (C)
 - Specification (7): CUSUM thresholds from benign runs, target false-alarm rate one per eight simulated hours.
-- Implemented: per channel, k = 1.2 x the largest benign residual bias + 0.25 and h = 1.1 x the largest
-  benign CUSUM peak over all calibration runs, so the calibration runs produce zero alarms. With at least
-  8 simulated hours (default 10) this meets the target rate; fewer hours produce a warning. Physics
-  tolerances are 1.25 x the largest benign cross-check value.
-- Reason: a rate of one per eight hours cannot be tuned exactly from about ten hours of benign data; the
-  zero-alarm rule is the conservative reading. Without a calibration the monitor runs with insensitive
-  defaults (k = 3, h = 200) and the GUI flags it.
+  The estimation procedure is not specified.
+- Implemented (`twin/calibration.py`): benign runs started exactly like episodes (warm-up, commissioning,
+  CUSUM reset), with random benign setpoint moves and one new-slurry-batch viscosity change per run (the
+  benign disturbance of T2 and A6). Per channel, k = max(0.5, 1.2 x largest benign bias + 0.25). The
+  threshold h is chosen for a per-channel target of (system target) / (number of channels), a union bound
+  over the 15 channels. The up-crossing rate of the two-sided CUSUM statistic is measured on a grid of h, a
+  log-linear tail fit is extrapolated to the target, and h is never below the largest statistic observed.
+  A validation pass on fresh benign hours with other seeds counts the alarms of the calibrated detector and
+  is stored with the calibration (shown in Settings, Calibration). Physics tolerances are 1.25 x the largest
+  benign 60-second cross-check value.
+- Reason: an earlier rule (h = 1.1 x the largest statistic seen in the calibration hours) under-estimates
+  the threshold because the maximum of a CUSUM grows with observation time; in development it raised false
+  alarms within minutes of benign episodes.
+- Effect: development check (pilot, m = 0.05, 10 h calibration): 0 alarms in 4 validation hours and in
+  32 benign episodes (T1 to T8, four seeds); A9 detected before the task starts. Channels with large
+  benign transients get large thresholds (coater flow and inline loading, about 80, because a new batch is
+  a 12-sigma step on the flow transmitter); a sustained bias of a few sigma still accumulates past them
+  within seconds to minutes. Without a calibration the monitor runs with insensitive defaults
+  (k = 3, h = 200) and the GUI flags it; the physics cross-checks still use their default tolerances.
 
 ## Providers
 

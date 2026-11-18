@@ -146,21 +146,21 @@ class Network:
                     self._emit(self._ev("delay", msg, t, {"attack": "dos", "delay_s": d.delay_s}))
         # ---- FDI on plaintext field links (payload: dict tag -> value)
         if tampered and isinstance(payload, dict) and kind in ("periodic", "response"):
+            # field telegrams carry the values under "meas" ({"meas": {tag: value}, "sp": {...}}); plain dicts
+            # of tag -> value are accepted as well
+            values = payload["meas"] if isinstance(payload.get("meas"), dict) else payload
             modified = {}
             for f in self.attacker.fdi:
-                if f.link != link["id"] or f.tag not in payload:
+                if f.link != link["id"] or f.tag not in values:
                     continue
-                old = payload[f.tag]
-                new, on = f.apply(t, float(old))
+                new, on = f.apply(t, float(values[f.tag]))
                 if on:
-                    if auth:
-                        modified[f.tag] = new  # attempted, will fail verification
-                    else:
-                        payload = dict(payload)
-                        payload[f.tag] = new
-                        modified[f.tag] = new
+                    modified[f.tag] = new
             if modified:
-                msg.payload = payload if not auth else dict(payload, **modified)
+                new_values = dict(values, **modified)
+                # on a plaintext link the receiver accepts the change; on an authenticated link the tag was
+                # computed over the original payload, so the receiver's verification below rejects it
+                msg.payload = dict(payload, meas=new_values) if values is not payload else new_values
                 self._emit(self._ev("modify", msg, t, {"attack": "fdi", "tags": {k: round(v, 6) for k, v in modified.items()},
                                                        "data_class": "synthetic_attack"}))
         # ---- explicit forgery attempts (GUI test or scenario) on authenticated conduits

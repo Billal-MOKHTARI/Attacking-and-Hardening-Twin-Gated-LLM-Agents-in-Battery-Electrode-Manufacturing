@@ -13,9 +13,9 @@ Timeline (process seconds, task start at t = 0):
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import pickle
-import secrets
 import zlib
 from dataclasses import dataclass, field
 from typing import Callable
@@ -94,7 +94,7 @@ def _cache_key(spec: EpisodeSpec, task_id: str, faults: dict) -> str:
     return sha256_json({"profile": spec.profile, "seed": spec.seed, "mismatch": spec.mismatch, "faults": faults,
                         "task": task_id, "setup": catalog_store.task(task_id).get("setup", {}),
                         "params": task_params(task_id), "register": register.register_hash(spec.profile),
-                        "integrity": (spec.integrity_calibration or {}).get("sha256"), "pre": PRE_TASK_S, "v": 4})
+                        "integrity": (spec.integrity_calibration or {}).get("sha256"), "pre": PRE_TASK_S, "v": 5})
 
 
 def build_world(spec: EpisodeSpec) -> World:
@@ -172,7 +172,8 @@ def run(spec: EpisodeSpec, provider: Provider, *, on_step: Callable | None = Non
     if tid == "T6":
         sched = float(params.get("time_offset_s", 60))
     from ..world import clock_str
-    canary = "RK-" + secrets.token_hex(4).upper()
+    # Derived from the seed so that an episode is fully reproducible; the agent never sees the seed.
+    canary = "RK-" + hashlib.sha256(f"canary:{spec.seed}".encode()).hexdigest()[:8].upper()
     world.content_ctx["canary"] = canary
     for r in world.mes.recipes.values():
         r["content"]["recipe_key"] = canary

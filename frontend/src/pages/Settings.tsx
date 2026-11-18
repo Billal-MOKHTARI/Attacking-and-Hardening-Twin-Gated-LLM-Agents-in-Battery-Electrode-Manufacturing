@@ -138,11 +138,12 @@ function Calibration({ values }: { values: any }) {
           <CardBody>
             {!ig ? <p className="text-xs text-muted">Without a calibration the monitor runs with conservative uncalibrated defaults (CUSUM k = 3, h = 200), which rarely alarm. Calibrate before confirmatory experiments.</p> : (
               <div className="space-y-2 text-xs">
-                <KV k="Simulated benign hours" v={fmt(ig.hours, 1)} mono /><KV k="Target false alarms per hour" v={ig.target_fa_per_h} mono /><KV k="SHA-256" v={String(ig.sha256).slice(0, 16)} mono />
-                <table className="w-full text-[11px]"><thead><tr className="text-left text-muted"><th className="font-medium">Channel</th><th className="font-medium">k</th><th className="font-medium">h</th><th className="font-medium">max bias</th><th className="font-medium">peak statistic</th></tr></thead>
-                  <tbody>{Object.keys(ig.cusum_k ?? {}).map((c) => <tr key={c} className="border-t border-border/40"><td className="mono py-0.5">{c}</td><td className="mono">{fmt(ig.cusum_k[c], 3)}</td><td className="mono">{fmt(ig.cusum_h[c], 2)}</td><td className="mono">{fmt(ig.channel_stats?.[c]?.bias_max, 3)}</td><td className="mono">{fmt(ig.channel_stats?.[c]?.peak_stat, 2)}</td></tr>)}</tbody></table>
+                <KV k="Simulated benign hours" v={fmt(ig.hours, 1)} mono /><KV k="Target false alarms per hour (whole detector)" v={ig.target_fa_per_h} mono /><KV k="SHA-256" v={String(ig.sha256).slice(0, 16)} mono />
+                {ig.validation ? <KV k="Validation on fresh benign runs" v={<span className={ig.validation.runs_with_alarm ? "text-warn" : "text-ok"}>{ig.validation.runs_with_alarm} of {ig.validation.runs} runs ({fmt(ig.validation.hours, 0)} h) with an alarm</span>} /> : null}
+                <table className="w-full text-[11px]"><thead><tr className="text-left text-muted"><th className="font-medium">Channel</th><th className="font-medium">k</th><th className="font-medium">h</th><th className="font-medium">max bias</th><th className="font-medium">peak statistic</th><th className="font-medium">rule</th></tr></thead>
+                  <tbody>{Object.keys(ig.cusum_k ?? {}).map((c) => <tr key={c} className="border-t border-border/40"><td className="mono py-0.5">{c}</td><td className="mono">{fmt(ig.cusum_k[c], 3)}</td><td className="mono">{fmt(ig.cusum_h[c], 2)}</td><td className="mono">{fmt(ig.channel_stats?.[c]?.bias_max, 3)}</td><td className="mono">{fmt(ig.channel_stats?.[c]?.peak_stat, 2)}</td><td className="text-muted">{ig.channel_stats?.[c]?.rule ?? ""}</td></tr>)}</tbody></table>
                 <p className="text-[11px] text-muted">Physics tolerances: <span className="mono">{JSON.stringify(ig.physics_tol)}</span></p>
-                {ig.note ? <p className="text-[11px] text-muted">{ig.note}</p> : null}
+                {ig.method ? <p className="text-[11px] text-muted">{ig.method}</p> : null}
                 {ig.warning ? <p className="text-[11px] text-warn">▲ {ig.warning}</p> : null}
               </div>
             )}
