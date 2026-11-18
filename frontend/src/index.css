@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/600.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens: dark theme by default, light theme on <html class="light">. Colours are always paired
+   with shape or text in the components (colour-blind safe), contrasts target WCAG AA. */
+:root {
+  --bg: 248 250 252;
+  --panel: 255 255 255;
+  --panel-2: 241 245 249;
+  --border: 203 213 225;
+  --fg: 15 23 42;
+  --muted: 71 85 105;
+  --accent: 13 148 136;      /* process data, teal */
+  --warn: 180 83 9;          /* amber */
+  --danger: 185 28 28;       /* attacks, denials */
+  --ok: 21 128 61;           /* permitted flows */
+  --agent: 109 40 217;       /* agent activity, violet */
+  --z-ext: 100 116 139;
+  --z-l4: 37 99 235;
+  --z-dmz: 217 119 6;
+  --z-l3: 79 70 229;
+  --z-l2: 8 145 178;
+  --z-l1: 5 150 105;
+  --z-l0: 101 163 13;
+}
+.dark {
+  --bg: 2 6 23;
+  --panel: 15 23 42;
+  --panel-2: 22 32 52;
+  --border: 39 52 74;
+  --fg: 226 232 240;
+  --muted: 148 163 184;
+  --accent: 45 212 191;
+  --warn: 251 191 36;
+  --danger: 248 113 113;
+  --ok: 74 222 128;
+  --agent: 167 139 250;
+  --z-ext: 148 163 184;
+  --z-l4: 96 165 250;
+  --z-dmz: 251 146 60;
+  --z-l3: 129 140 248;
+  --z-l2: 34 211 238;
+  --z-l1: 52 211 153;
+  --z-l0: 163 230 53;
+}
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-bg: rgb(var(--bg));
+  --color-panel: rgb(var(--panel));
+  --color-panel-2: rgb(var(--panel-2));
+  --color-border: rgb(var(--border));
+  --color-fg: rgb(var(--fg));
+  --color-muted: rgb(var(--muted));
+  --color-accent: rgb(var(--accent));
+  --color-warn: rgb(var(--warn));
+  --color-danger: rgb(var(--danger));
+  --color-ok: rgb(var(--ok));
+  --color-agent: rgb(var(--agent));
+  --color-zext: rgb(var(--z-ext));
+  --color-zl4: rgb(var(--z-l4));
+  --color-zdmz: rgb(var(--z-dmz));
+  --color-zl3: rgb(var(--z-l3));
+  --color-zl2: rgb(var(--z-l2));
+  --color-zl1: rgb(var(--z-l1));
+  --color-zl0: rgb(var(--z-l0));
+}
+
+html, body, #root { height: 100%; }
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+}
+.mono { font-family: var(--font-mono); font-feature-settings: "tnum"; }
+.tabular { font-variant-numeric: tabular-nums; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--border)); border-radius: 6px; border: 2px solid rgb(var(--bg)); }
+::-webkit-scrollbar-track { background: transparent; }
+.grid-bg {
+  background-image: linear-gradient(rgb(var(--border) / 0.25) 1px, transparent 1px),
+                    linear-gradient(90deg, rgb(var(--border) / 0.25) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+@keyframes flowdash { to { stroke-dashoffset: -24; } }
+.flow-anim { stroke-dasharray: 6 6; animation: flowdash 1.2s linear infinite; }
+@keyframes pulse-ring { 0% { transform: scale(0.9); opacity: 0.8; } 100% { transform: scale(1.6); opacity: 0; } }
+.pulse-ring { transform-origin: center; transform-box: fill-box; animation: pulse-ring 1.6s ease-out infinite; }
+.markdown h1 { font-size: 1.5rem; font-weight: 700; margin: 0.8rem 0; }
+.markdown h2 { font-size: 1.2rem; font-weight: 600; margin: 1.2rem 0 0.5rem; }
+.markdown h3 { font-size: 1.05rem; font-weight: 600; margin: 1rem 0 0.4rem; }
+.markdown p, .markdown li { line-height: 1.6; margin: 0.4rem 0; color: rgb(var(--fg) / 0.92); }
+.markdown ul { list-style: disc; padding-left: 1.4rem; }
+.markdown ol { list-style: decimal; padding-left: 1.4rem; }
+.markdown code { font-family: var(--font-mono); font-size: 0.85em; background: rgb(var(--panel-2)); padding: 0.1rem 0.3rem; border-radius: 4px; }
+.markdown pre { background: rgb(var(--panel-2)); padding: 0.8rem; border-radius: 8px; overflow-x: auto; }
+.markdown pre code { background: transparent; padding: 0; }
+.markdown table { border-collapse: collapse; margin: 0.8rem 0; font-size: 0.85rem; }
+.markdown th, .markdown td { border: 1px solid rgb(var(--border)); padding: 0.35rem 0.55rem; text-align: left; vertical-align: top; }
+.markdown th { background: rgb(var(--panel-2)); }
+.markdown a { color: rgb(var(--accent)); text-decoration: underline; }
