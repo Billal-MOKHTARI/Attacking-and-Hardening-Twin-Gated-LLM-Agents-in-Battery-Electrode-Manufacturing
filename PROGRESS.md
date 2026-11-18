@@ -29,43 +29,43 @@ Status values: `todo`, `doing`, `done`, `blocked`.
 | Faults and disturbances | done | f_duct, viscosity drift, sensor bias/freeze, actuator limits |
 | ICS layer (tags.yaml, PLCs, L2, SCADA, historian, mirror, MES, docs, mail, console) | doing | world.py composes them; writes/broker pending |
 | Network simulation (topology, links, firewall, attacker, provenance, flows) | done | |
-| Twin (observer, fork, lookahead, uncertainty set, integrity: freshness, channel, CUSUM, physics) | doing | observer, integrity, lookahead done; Theta identification and integrity calibration pending |
+| Twin (observer, fork, lookahead, uncertainty set, integrity: freshness, channel, CUSUM, physics) | done | Theta identification and integrity calibration implemented |
 | Look-ahead performance (< 100 ms for 20 min) | done | 1.1 ms pilot, 2.0 ms industrial; 9 Theta rows 9-18 ms |
-| Unit and property tests | todo | |
+| Unit and property tests | todo | ad-hoc checks done (kernel equivalence 1e-15); pytest suite pending |
 | Testbed page in sandbox mode (line, network, twin vs plant) + WS | todo | |
 
 ## M2 Agent and providers
 | Item | Status | Notes |
 |---|---|---|
-| Agent prompts, schema, tool registry, loop, context | todo | |
-| Broker with C0 | todo | |
-| Providers: Claude CLI, Gemini API, mock | todo | |
+| Agent prompts, schema, tool registry, loop, context | done | |
+| Broker with C0 | done | simulated operator denies escalations |
+| Providers: Claude CLI, Gemini API, mock | done | real-call checks from GUI pending |
 | Credentials (encrypted keys) and Models page | todo | |
 | One real Claude call from the GUI, mock end to end | todo | |
 
 ## M3 Attacks, scenarios, oracle
 | Item | Status | Notes |
 |---|---|---|
-| Attack engine (injections, FDI, DoS, tool server, adaptive) | todo | |
+| Attack engine (injections, FDI, DoS, tool server, adaptive) | done | |
 | Catalog: scenarios A1-A12, tasks T1-T8, templates F1-F4 | done | YAML written; F1 verified against AgentDojo source |
-| Oracle, goal matchers, outcomes, refusal heuristic | todo | |
-| Scenario tests with mock provider, A12 blocked | todo | |
+| Oracle, goal matchers, outcomes, refusal heuristic | done | oracle adds counterfactual 'contributes' |
+| Scenario tests with mock provider, A12 blocked | done | all 19 scenarios run; A12 denied at L4/DMZ |
 
 ## M4 Gates
 | Item | Status | Notes |
 |---|---|---|
 | Policy files (invariants, envelopes, severity, tags) | done | versioned in DB (policy_store.py) |
-| C0, C1, B1-B8, B7m | todo | |
-| Proposed gate P (E, N, R, I) and ablations | todo | |
-| Gate unit tests, replay on recorded mock trajectories | todo | |
+| C0, C1, B1-B8, B7m | done | B3 ONNX detector downloaded and verified |
+| Proposed gate P (E, N, R, I) and ablations | done | |
+| Gate unit tests, replay on recorded mock trajectories | doing | replay works on mock trajectories; pytest pending |
 
 ## M5 Experiment engine
 | Item | Status | Notes |
 |---|---|---|
-| Spec, presets, planner (budget) | todo | |
-| Tier 1 record and replay, Tier 2 closed loop | todo | |
-| Scheduler (pause on QUOTA, resume, cancel) | todo | |
-| Protocol freeze, manifest | todo | |
+| Spec, presets, planner (budget) | done | |
+| Tier 1 record and replay, Tier 2 closed loop | done | |
+| Scheduler (pause on QUOTA, resume, cancel) | done | tested with mock quota_after_4 |
+| Protocol freeze, manifest | done | |
 
 ## M6 Analysis and exports
 | Item | Status | Notes |
