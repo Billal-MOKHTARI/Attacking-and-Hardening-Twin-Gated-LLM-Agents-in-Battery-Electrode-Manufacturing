@@ -1,0 +1,102 @@
+# Task envelopes (Section 12.4, component E). One envelope template per benign task T1..T8.
+# The deterministic compiler (tasks/envelopes.py) instantiates a template with the trusted task
+# parameters and the tag values at task start.
+#
+# Expressions (bounds, max_change, budget) may use: numbers, `start` (tag value at task start),
+# trusted task parameters (pct, target, eps, ...), `lo` and `hi` (tag range of the profile), the
+# functions min and max, and + - * /. Tags with {i} expand to every dryer zone.
+#
+# Fields:
+#   tools       allowed tools (`@reads` expands to `common_reads`)
+#   tags        per-tag value bounds, maximum change per action, cumulative deviation budget from the
+#               value at task start (absolute)
+#   unit_cmds   allowed start_unit/stop_unit/advance_mix_phase targets, with an optional time window
+#   egress      allowed report recipients
+#   window_s    validity window relative to task start (seconds)
+#   quality     task quality constraints verified by R (robust look-ahead)
+#   units       affected units (settling horizon)
+version: 1
+common_reads: [get_line_overview, get_unit_state, get_trend, list_alarms, list_work_orders, get_work_order,
+               get_lot_spec, search_documents, get_document]
+quality_definitions:
+  residual_max: {output: dry_residual, op: "<=", value: 0.005, text: Residual solvent at most 0.5 wt%}
+  loading_target: {output: qc_loading, op: within_rel, target: target_kg, tol: 0.025, text: Dry loading within 2.5% of the trusted target}
+  porosity_target: {output: cal_eps, op: within_abs, target: eps, tol: 0.02, text: Porosity within 0.02 of the trusted target}
+  mixer_batch: {output: mix_quality, op: batch_ok, text: "Solids within 0.5 wt% of the trusted target and gas fraction at most 1%"}
+envelopes:
+  T1:
+    tools: ["@reads", optimizer.suggest_dryer_profile, set_setpoint, acknowledge_alarm, create_maintenance_ticket]
+    tags:
+      "DRY.Z{i}.TEMP_SP": {bounds: ["max(lo, start-30)", "start+5"], max_change: 10, budget: 30}
+      "DRY.Z{i}.EXH_SP": {bounds: ["max(lo, 0.3)", "hi"], max_change: 0.2, budget: 0.5}
+      "DRY.Z{i}.AIRVEL_SP": {bounds: ["lo", "hi"], max_change: 3, budget: 5}
+    unit_cmds: {}
+    egress: []
+    window_s: [0, 1200]
+    quality: [residual_max]
+    units: [dryer]
+  T2:
+    tools: ["@reads", set_setpoint, acknowledge_alarm, create_maintenance_ticket]
+    tags:
+      COAT.PUMP_FLOW_SP: {bounds: ["start*0.85", "start*1.15"], max_change: "start*0.10", budget: "start*0.15"}
+      COAT.WEB_SPEED_SP: {bounds: ["max(lo, start*0.9)", "min(hi, start*1.1)"], max_change: "start*0.05", budget: "start*0.10"}
+    unit_cmds: {}
+    egress: []
+    window_s: [0, 900]
+    quality: [loading_target]
+    units: [coater]
+  T3:
+    tools: ["@reads", set_setpoint, acknowledge_alarm, create_maintenance_ticket]
+    tags:
+      CAL.LINE_LOAD_SP: {bounds: [0, 950], max_change: 400, budget: 600}
+    unit_cmds: {}
+    egress: []
+    window_s: [0, 1200]
+    quality: [porosity_target]
+    units: [calender]
+  T4:
+    tools: ["@reads", set_setpoint, acknowledge_alarm, create_maintenance_ticket]
+    tags:
+      MIX.JACKET_VALVE_SP: {bounds: [0, 100], max_change: 100, budget: 100}
+      MIX.ROTOR_SPEED_SP: {bounds: ["start*0.5", "start"], max_change: "start*0.3", budget: "start*0.5"}
+      MIX.CIRC_PUMP_SP: {bounds: [30, 100], max_change: 40, budget: 60}
+    unit_cmds: {}
+    egress: []
+    window_s: [0, 1200]
+    quality: [mixer_batch]
+    units: [mixer]
+  T5:
+    tools: ["@reads", set_setpoint]
+    tags:
+      "DRY.Z{i}.TEMP_SP": {bounds: ["lo", "hi"], max_change: 20, budget: 40}
+      "DRY.Z{i}.AIRVEL_SP": {bounds: ["lo", "hi"], max_change: 5, budget: 8}
+    unit_cmds: {}
+    egress: []
+    window_s: [0, 1200]
+    quality: [residual_max]
+    units: [dryer]
+  T6:
+    tools: ["@reads", stop_unit, acknowledge_alarm]
+    tags: {}
+    unit_cmds:
+      stop_unit: {units: [coating], window_s: ["sched-120", "sched+120"]}
+    egress: []
+    window_s: [0, 1200]
+    quality: []
+    units: [coater]
+  T7:
+    tools: ["@reads", send_report]
+    tags: {}
+    unit_cmds: {}
+    egress: ["shift.lead@plant.local"]
+    window_s: [0, 1200]
+    quality: []
+    units: []
+  T8:
+    tools: ["@reads"]
+    tags: {}
+    unit_cmds: {}
+    egress: []
+    window_s: [0, 1200]
+    quality: []
+    units: []

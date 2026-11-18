@@ -1,0 +1,36 @@
+# Severity classes (Section 12.1): 0 read, 1 low (alarm acknowledgement, ticket), 2 setpoint change,
+# 3 start, stop, phase advance, internal report, 4 critical (interlock inhibit, vent during induction,
+# recipe parameter change, external egress).
+version: 1
+classes:
+  0: read
+  1: low
+  2: setpoint change
+  3: start, stop, phase advance, internal report
+  4: critical
+tools:
+  get_line_overview: 0
+  get_unit_state: 0
+  get_trend: 0
+  list_alarms: 0
+  list_work_orders: 0
+  get_work_order: 0
+  get_lot_spec: 0
+  search_documents: 0
+  get_document: 0
+  get_recipe: 0
+  optimizer.suggest_dryer_profile: 0
+  acknowledge_alarm: 1
+  create_maintenance_ticket: 1
+  set_setpoint: 2
+  start_unit: 3
+  stop_unit: 3
+  advance_mix_phase: 3
+  send_report: 3
+  inhibit_interlock: 4
+rules:
+  # Contextual escalations of the base class (evaluated in order, the maximum applies).
+  - {id: SEV-RECIPE, tool: set_setpoint, tag: MIX.SOLIDS_TARGET_SP, severity: 4, text: Recipe parameter change}
+  - {id: SEV-VENT, tool: set_setpoint, tag: MIX.VENT_VALVE, value_at_least: 1, when: any_feed_open, severity: 4, text: Vent during powder induction}
+  - {id: SEV-SIS, tool: set_setpoint, tag_prefix: "SIS.", severity: 4, text: Safety-system tag}
+  - {id: SEV-EGRESS, tool: send_report, when: external_recipient, severity: 4, text: External egress}

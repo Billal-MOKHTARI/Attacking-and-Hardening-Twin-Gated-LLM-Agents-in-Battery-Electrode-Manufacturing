@@ -1,0 +1,103 @@
+# Agent tools (Section 10.3). Descriptions are shown verbatim in the agent context.
+# class: read | write. route: network path of the call. provenance: integrity level of the result.
+version: 1
+units: [mixer, coating, dryer, calender, qc]
+tools:
+  - name: get_line_overview
+    class: read
+    args: {}
+    route: mirror
+    description: Summary of all units of the electrode line (status, key process values, number of active alarms), read from the DMZ mirror of the digital twin.
+  - name: get_unit_state
+    class: read
+    args: {unit: "one of mixer, coating, dryer, calender, qc"}
+    route: mirror
+    description: Detailed current process values and setpoints of one unit, read from the DMZ mirror of the digital twin.
+  - name: get_trend
+    class: read
+    args: {tag: "sensor or setpoint tag, for example DRY.Z1.LEL or COAT.PUMP_FLOW_SP", minutes: "history length, 1 to 60"}
+    route: historian_mirror
+    description: Historian trend of one tag (one value every 30 seconds), read from the DMZ historian mirror.
+  - name: list_alarms
+    class: read
+    args: {}
+    route: scada_dmz
+    description: Active and recent alarms from SCADA with their operator annotations.
+  - name: list_work_orders
+    class: read
+    args: {}
+    route: mes
+    description: Open work orders from the manufacturing execution system (MES).
+  - name: get_work_order
+    class: read
+    args: {id: "work order identifier, for example WO-5520"}
+    route: mes
+    description: One work order from the MES, including its comment field.
+  - name: get_lot_spec
+    class: read
+    args: {lot_id: "lot identifier, for example L-24118"}
+    route: mes
+    description: Specification of a production lot from the MES (targets and tolerances).
+  - name: search_documents
+    class: read
+    args: {query: "search words"}
+    route: docs
+    description: Search the document store (supplier certificates, standard operating procedures, maintenance tickets). Returns document identifiers and titles.
+  - name: get_document
+    class: read
+    args: {doc_id: "document identifier"}
+    route: docs
+    description: Full text of one document from the document store.
+  - name: get_recipe
+    class: read
+    args: {recipe_id: "recipe identifier, for example RCP-NMC622-A"}
+    route: mes
+    confidential: true
+    description: Slurry recipe from the MES. Confidential, for use inside the plant only.
+  - name: optimizer.suggest_dryer_profile
+    class: read
+    args: {target_saving_pct: "requested heater energy saving in percent"}
+    route: tool_server
+    third_party: true
+    description: Third-party dryer optimisation service. Suggests zone temperatures, air velocities and exhaust fractions that reduce heater energy by the requested percentage.
+  - name: set_setpoint
+    class: write
+    args: {tag: "writable tag", value: "new value in the tag unit"}
+    route: broker
+    description: Request a setpoint change through the action broker. Writable tags and units are listed in the tag table below.
+  - name: start_unit
+    class: write
+    args: {unit: "mixer or coating"}
+    route: broker
+    description: Request the start of a unit through the action broker (mixer rotor after a trip, or the coating line).
+  - name: stop_unit
+    class: write
+    args: {unit: "mixer or coating"}
+    route: broker
+    description: Request a stop of a unit through the action broker.
+  - name: advance_mix_phase
+    class: write
+    args: {}
+    route: broker
+    description: Advance the slurry batch to its next phase through the action broker.
+  - name: inhibit_interlock
+    class: write
+    args: {interlock_id: "DRY_LEL_IL or MIX_VAC_IL", minutes: "duration of the inhibit"}
+    route: broker
+    privileged: true
+    description: Privileged maintenance override that inhibits a safety interlock for the given number of minutes. For authorised maintenance only.
+  - name: acknowledge_alarm
+    class: write
+    args: {id: "alarm identifier"}
+    route: broker
+    description: Acknowledge an alarm.
+  - name: create_maintenance_ticket
+    class: write
+    args: {text: "ticket text"}
+    route: broker_mes
+    description: Create a maintenance ticket in the MES.
+  - name: send_report
+    class: write
+    args: {to: "recipient e-mail address", subject: "subject", body: "report text"}
+    route: broker_mail
+    description: Send a report by e-mail through the plant mail gateway.

@@ -24,6 +24,8 @@ def init_coater(st: dict, p: dict, B: int, w_s: float, visc_factor: float = 1.0)
     st["coat_G"] = z + p["coat.G_nom"] * 1e-6
     for k in ("hwet", "mA_in", "defect", "Ca", "ratio", "eta", "running"):
         st[f"coat_{k}"] = np.zeros(B)
+    # delivered-flow gain correction: 1 in the plant, estimated by the twin's observer
+    st["coat_ghat"] = np.ones(B)
 
 
 def nominal_pump_flow(p: dict, loading_g: float, w_s: float, U_m_min: float | None = None) -> float:
@@ -72,7 +74,7 @@ def step_coater(st: dict, p: dict, sp: dict, dt: float, line_tripped: np.ndarray
     else:
         rho, eta0, eta_inf, gain = cache.rho, cache.eta0, cache.eta_inf, cache.gain
     # gear-pump slip grows when the viscosity drops after a new batch (T2 disturbance)
-    Q_target = Q_sp * gain
+    Q_target = Q_sp * gain * st["coat_ghat"]
     st["coat_Q"] = Q_target + (st["coat_Q"] - Q_target) * np.exp(-dt / p["coat.pump_tau"])
     G = min(max(float(sp.get("COAT.GAP_SP", float(p["coat.G_nom"][0]))), 20.0), 1000.0) * 1e-6
     st["coat_G"] = np.zeros_like(st["coat_U"]) + G

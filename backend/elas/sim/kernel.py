@@ -18,7 +18,7 @@ import numpy as np
 ZONE_KEYS = ("dry_Ta", "dry_v", "dry_exh", "dry_g", "dry_y", "dry_lel", "dry_an", "dry_Qfan", "dry_Qzone",
              "dry_E", "dry_P", "dry_unsafe_run")
 SCALAR_KEYS = ("coat_U", "coat_Q", "coat_G", "coat_hwet", "coat_mA_in", "coat_defect", "coat_Ca", "coat_ratio",
-               "coat_eta", "coat_running", "coat_ws", "coat_visc_factor",
+               "coat_eta", "coat_running", "coat_ws", "coat_visc_factor", "coat_ghat",
                "dry_trip", "dry_trip_count", "dry_il_inhibit", "dry_sis_violation_s", "dry_energy_J",
                "dry_residual", "dry_jmax", "dry_bmi_peak", "dry_web_peak", "dry_E_massbal", "dry_above25_s",
                "dry_unsafe_flag", "dry_peak_lel",
@@ -111,7 +111,7 @@ def web_steps(n_steps, dt, nz, ns, dx, T_amb, U_nom_mmin,
             eta0 = P[b, P_MIX_ETA_SOLV25] * kd * (1.0 + P[b, P_MIX_C_B] * 1.0) * 1.0 * vfac
             eta_inf = P[b, P_MIX_ETA_INF] * vfac
             slip = P[b, P_COAT_SLIP_REF] * max(1.0 / max(vfac, 0.05) - 1.0, -0.5)
-            gain = P[b, P_COAT_PUMP_GAIN] * (1.0 - slip)
+            gain = P[b, P_COAT_PUMP_GAIN] * (1.0 - slip) * S[b, S_COAT_GHAT]
             qt = qsp * gain
             Q = qt + (S[b, S_COAT_Q] - qt) * math.exp(-dt / P[b, P_COAT_PUMP_TAU])
             S[b, S_COAT_Q] = Q

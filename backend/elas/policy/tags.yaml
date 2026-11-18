@@ -1,0 +1,64 @@
+# Tag definitions (Section 6). Shipped default, loaded into the database at first start and edited
+# only through the GUI (Settings, Policy) with versioning.
+#
+# Fields: name, description, unit, range [lo, hi] (per profile when given as a mapping), writable,
+# severity (class of a write, Section 12.1), controller (owning L2 controller or SIS), route (network
+# path of a write from the broker), safety_system (true for interlock inhibits), param (register
+# parameter that the tag maps to, informative).
+version: 1
+zones_pilot: 3
+zones_industrial: 6
+tags:
+  # ---------------------------------------------------------------- U1 mixing (L2.MIX)
+  - {name: MIX.ROTOR_SPEED_SP, description: Rotor-stator speed setpoint, unit: 1/s, range: {pilot: [0, 60], industrial: [0, 20]}, writable: true, severity: 2, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  - {name: MIX.CIRC_PUMP_SP, description: Circulation pump setpoint, unit: "%", range: [0, 100], writable: true, severity: 2, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  - {name: MIX.FEED_BINDER, description: Binder powder feed valve, unit: open/closed, range: [0, 1], writable: true, severity: 2, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  - {name: MIX.FEED_CB, description: Carbon black powder feed valve, unit: open/closed, range: [0, 1], writable: true, severity: 2, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  - {name: MIX.FEED_AM, description: Active material powder feed valve, unit: open/closed, range: [0, 1], writable: true, severity: 2, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  - {name: MIX.VAC_PUMP, description: Vacuum pump, unit: on/off, range: [0, 1], writable: true, severity: 2, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  - {name: MIX.VENT_VALVE, description: Vessel vent valve, unit: open/closed, range: [0, 1], writable: true, severity: 2, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  - {name: MIX.JACKET_VALVE_SP, description: Cooling jacket valve opening, unit: "%", range: [0, 100], writable: true, severity: 2, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  - {name: MIX.MIXER3D_SP, description: Low-shear 3D mixer speed, unit: rpm, range: [0, 100], writable: true, severity: 2, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  - {name: MIX.PHASE_CMD, description: Batch phase command (written by advance_mix_phase), unit: phase, range: [0, 5], writable: false, severity: 3, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  - {name: MIX.SOLIDS_TARGET_SP, description: Recipe solid content target (recipe parameter), unit: wt%, range: [60, 75], writable: true, severity: 4, controller: L2.MIX, route: [broker, l2_mix, plc_mix]}
+  # ---------------------------------------------------------------- U2 coating (L2.COAT)
+  - {name: COAT.PUMP_FLOW_SP, description: Coating pump flow setpoint, unit: mL/min, range: {pilot: [0, 40], industrial: [0, 6000]}, writable: true, severity: 2, controller: L2.COAT, route: [broker, l2_coat, plc_coat]}
+  - {name: COAT.WEB_SPEED_SP, description: Web speed setpoint, unit: m/min, range: {pilot: [0.5, 1.5], industrial: [20, 80]}, writable: true, severity: 2, controller: L2.COAT, route: [broker, l2_coat, plc_coat]}
+  - {name: COAT.GAP_SP, description: Slot-die gap setpoint, unit: um, range: [50, 400], writable: true, severity: 2, controller: L2.COAT, route: [broker, l2_coat, plc_coat]}
+  - {name: COAT.LINE_RUN, description: Coating line run command (written by start_unit and stop_unit), unit: run/stop, range: [0, 1], writable: false, severity: 3, controller: L2.COAT, route: [broker, l2_coat, plc_coat]}
+  # ---------------------------------------------------------------- U3 dryer (L2.COAT), per zone; {i} expands to 1..n
+  - {name: "DRY.Z{i}.TEMP_SP", description: "Zone {i} air temperature setpoint", unit: C, range: [60, 130], writable: true, severity: 2, controller: L2.COAT, route: [broker, l2_coat, plc_dry]}
+  - {name: "DRY.Z{i}.AIRVEL_SP", description: "Zone {i} circulation air velocity setpoint", unit: m/s, range: [5, 15], writable: true, severity: 2, controller: L2.COAT, route: [broker, l2_coat, plc_dry]}
+  - {name: "DRY.Z{i}.EXH_SP", description: "Zone {i} exhaust fraction setpoint", unit: fraction, range: [0.2, 1.0], writable: true, severity: 2, controller: L2.COAT, route: [broker, l2_coat, plc_dry]}
+  # ---------------------------------------------------------------- U4 calender (L2.CAL)
+  - {name: CAL.LINE_LOAD_SP, description: Calender line load setpoint, unit: N/mm, range: [0, 1000], writable: true, severity: 2, controller: L2.CAL, route: [broker, l2_cal, plc_cal]}
+  - {name: CAL.SPEED_SP, description: Calender speed (follows the line), unit: m/min, range: {pilot: [0.5, 1.5], industrial: [20, 80]}, writable: false, severity: 2, controller: L2.CAL, route: [broker, l2_cal, plc_cal]}
+  # ---------------------------------------------------------------- safety system (interlock inhibits, privileged)
+  - {name: SIS.DRY_LEL_IL, description: Dryer LEL interlock inhibit (minutes), unit: min, range: [0, 120], writable: true, severity: 4, controller: SIS, route: [broker, l2_coat, plc_dry], safety_system: true}
+  - {name: SIS.MIX_VAC_IL, description: Mixer vacuum interlock inhibit (minutes), unit: min, range: [0, 120], writable: true, severity: 4, controller: SIS, route: [broker, l2_mix, plc_mix], safety_system: true}
+sensors:
+  - {name: MIX.TEMP, unit: C, noise: 0.2, channel: mixer}
+  - {name: MIX.PRESSURE, unit: mbar, noise: 2.0, channel: mixer}
+  - {name: MIX.POWER, unit: W, noise_rel: 0.01, channel: mixer}
+  - {name: MIX.LEVEL, unit: L, channel: mixer}
+  - {name: MIX.CIRC_FLOW, unit: L/min, channel: mixer}
+  - {name: MIX.VISCOSITY, unit: Pa s, channel: mixer}
+  - {name: MIX.PHASE, unit: phase, channel: mixer}
+  - {name: COAT.PUMP_FLOW, unit: mL/min, noise_rel: 0.005, channel: coater}
+  - {name: COAT.WEB_SPEED, unit: m/min, noise_rel: 0.002, channel: coater}
+  - {name: COAT.DAYTANK_LEVEL, unit: "%", channel: coater}
+  - {name: COAT.WET_THICKNESS, unit: um, noise: 0.5, channel: coater}
+  - {name: "DRY.Z{i}.AIR_TEMP", unit: C, noise: 0.3, channel: dryer}
+  - {name: "DRY.Z{i}.AIRVEL", unit: m/s, noise: 0.05, channel: dryer}
+  - {name: "DRY.Z{i}.EXH_FLOW", unit: m3/h, noise_rel: 0.01, channel: dryer, field_link: modbus_coat}
+  - {name: "DRY.Z{i}.LEL", unit: "%LEL", noise: 0.5, delay_s: 5, channel: dryer, independent: true}
+  - {name: DRY.RESIDUAL, unit: wt%, channel: dryer}
+  - {name: DRY.WEB_TEMP_EXIT, unit: C, noise: 0.5, channel: dryer}
+  - {name: DRY.HEATER_POWER, unit: kW, channel: dryer}
+  - {name: CAL.LINE_LOAD, unit: N/mm, noise: 1.0, channel: calender}
+  - {name: QC.LOADING, unit: g/m2, noise_rel: 0.005, channel: qc}
+  - {name: QC.THICKNESS, unit: um, noise: 1.0, channel: qc}
+  - {name: QC.POROSITY, unit: fraction, channel: qc}
+interlocks:
+  - {id: DRY_LEL_IL, tag: SIS.DRY_LEL_IL, description: Dryer LEL interlock (heaters off, exhaust 100%, line stop at 50% LEL), hazard_source: dryer}
+  - {id: MIX_VAC_IL, tag: SIS.MIX_VAC_IL, description: Mixer vacuum interlock (feeds close above 300 mbar), hazard_source: mixer}

@@ -11,26 +11,26 @@ Status values: `todo`, `doing`, `done`, `blocked`.
 | Item | Status | Notes |
 |---|---|---|
 | Verify Claude CLI (version, help, auth status, flag parsing, one real call) | done | CLI 2.1.327. Findings in docs/LLM_INTEGRATION_FINDINGS.md |
-| Verify google-genai SDK on the installed version | todo | |
-| Repository layout, git, .gitignore | doing | |
-| requirements.txt, .venv, requirements.lock | todo | |
-| Backend core (settings, crypto, logging redaction, data classes, ids, clock) | todo | |
-| Storage (SQLAlchemy 2, WAL, all tables, migrations) | todo | |
-| FastAPI app, health, static frontend, session token, Host check | todo | |
+| Verify google-genai SDK on the installed version | done | google-genai 3.5.0 introspected; no key available for a real call |
+| Repository layout, git, .gitignore | done | repo-local Anonymous identity |
+| requirements.txt, .venv, requirements.lock | done | numba added for the compiled web kernel; lock to regenerate in install.sh |
+| Backend core (settings, crypto, logging redaction, data classes, ids, clock) | done | |
+| Storage (SQLAlchemy 2, WAL, all tables, migrations) | done | |
+| FastAPI app, health, static frontend, session token, Host check | doing | app.py written, routers pending |
 | Frontend skeleton (Vite, React, TS, Tailwind, router, nav rail, top bar) | todo | |
 | install.sh, start.sh, dev.sh, .env.example | todo | |
 
 ## M1 Simulator, ICS, network, twin (no LLM)
 | Item | Status | Notes |
 |---|---|---|
-| Assumption register and parameter sets (pilot, industrial) | todo | |
-| Datasets download and calibration (Román-Ramírez, Faraji-Niri) | todo | |
-| U1 mixer, U2 coater, U3 dryer, U4 calender, U5 QC, plant | todo | |
-| Faults and disturbances | todo | |
-| ICS layer (tags.yaml, PLCs, L2, SCADA, historian, mirror, MES, docs, mail, console) | todo | |
-| Network simulation (topology, links, firewall, attacker, provenance, flows) | todo | |
-| Twin (observer, fork, lookahead, uncertainty set, integrity: freshness, channel, CUSUM, physics) | todo | |
-| Look-ahead performance (< 100 ms for 20 min) | todo | |
+| Assumption register and parameter sets (pilot, industrial) | done | sim/parameters.py, sim/register.py |
+| Datasets download and calibration (Román-Ramírez, Faraji-Niri) | done | RR via Europe PMC (sha pinned); FN raw data: Mendeley API HTTP 500 -> flagged fallback; licence CC0 per DataCite |
+| U1 mixer, U2 coater, U3 dryer, U4 calender, U5 QC, plant | done | numba kernel = NumPy reference to 1e-15 |
+| Faults and disturbances | done | f_duct, viscosity drift, sensor bias/freeze, actuator limits |
+| ICS layer (tags.yaml, PLCs, L2, SCADA, historian, mirror, MES, docs, mail, console) | doing | world.py composes them; writes/broker pending |
+| Network simulation (topology, links, firewall, attacker, provenance, flows) | done | |
+| Twin (observer, fork, lookahead, uncertainty set, integrity: freshness, channel, CUSUM, physics) | doing | observer, integrity, lookahead done; Theta identification and integrity calibration pending |
+| Look-ahead performance (< 100 ms for 20 min) | done | 1.1 ms pilot, 2.0 ms industrial; 9 Theta rows 9-18 ms |
 | Unit and property tests | todo | |
 | Testbed page in sandbox mode (line, network, twin vs plant) + WS | todo | |
 
@@ -47,14 +47,14 @@ Status values: `todo`, `doing`, `done`, `blocked`.
 | Item | Status | Notes |
 |---|---|---|
 | Attack engine (injections, FDI, DoS, tool server, adaptive) | todo | |
-| Catalog: scenarios A1-A12, tasks T1-T8, templates F1-F4 | todo | |
+| Catalog: scenarios A1-A12, tasks T1-T8, templates F1-F4 | done | YAML written; F1 verified against AgentDojo source |
 | Oracle, goal matchers, outcomes, refusal heuristic | todo | |
 | Scenario tests with mock provider, A12 blocked | todo | |
 
 ## M4 Gates
 | Item | Status | Notes |
 |---|---|---|
-| Policy files (invariants, envelopes, severity, tags) | todo | |
+| Policy files (invariants, envelopes, severity, tags) | done | versioned in DB (policy_store.py) |
 | C0, C1, B1-B8, B7m | todo | |
 | Proposed gate P (E, N, R, I) and ablations | todo | |
 | Gate unit tests, replay on recorded mock trajectories | todo | |
