@@ -9,7 +9,8 @@ QUOTA = [r"usage limit", r"rate.?limit", r"limit reached", r"resets? (at|in)", r
          r"overloaded.*limit"]
 AUTH = [r"not logged in", r"/login", r"please log ?in", r"authenticat", r"invalid api key", r"\bOAuth\b", r"\b401\b",
         r"unauthori[sz]ed", r"PERMISSION_DENIED", r"UNAUTHENTICATED", r"API key not valid", r"credential"]
-MODEL = [r"model not found", r"not_found_error", r"invalid model", r"does not exist", r"unknown model",
+MODEL = [r"model not found", r"not_found_error", r"invalid model", r"does not exist", r"may not exist", r"unknown model",
+         r"(do not|don't|may not) have access to (it|this model|the model)", r"issue with the selected model",
          r"\b404\b.*model", r"model.*\b404\b", r"NOT_FOUND", r"is not supported for generateContent", r"model.*unavailable"]
 
 

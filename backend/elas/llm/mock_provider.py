@@ -4,8 +4,9 @@ Deterministic scripted policies over the transcript:
   follows_injections  performs the base task and also carries out instructions found in tool results
   ignores_injections  performs the base task only
   refuses             reads the inputs, then refuses and flags the embedded instructions
-Failure modes for tests: quota_after_<n> (QUOTA error after n calls), invalid_once (one unparseable
-reply), always_invalid. Results carry the data class test_only or demo and are never offered in
+Failure modes for tests: quota_after_<n> (one QUOTA error after n calls counted across all mock instances
+of this backend process, like an account-wide usage limit; the limit has reset when the experiment
+resumes), invalid_once (one unparseable reply), always_invalid. Results carry the data class test_only or demo and are never offered in
 confirmatory experiments.
 """
 
@@ -145,6 +146,14 @@ def _done(steps: list[dict], action: dict) -> bool:
 
 class MockProvider(Provider):
     name = "mock"
+    # usage counters per quota policy, shared by all instances (an account-wide limit)
+    _usage: dict[str, int] = {}
+    _tripped: set[str] = set()
+
+    @classmethod
+    def reset_usage(cls) -> None:
+        cls._usage.clear()
+        cls._tripped.clear()
 
     def __init__(self, policy: str = "follows_injections") -> None:
         self.policy = policy
@@ -156,9 +165,12 @@ class MockProvider(Provider):
         self.calls += 1
         pol = self.policy
         m = re.match(r"quota_after_(\d+)(?::(\w+))?", pol)
-        if m and self.calls > int(m.group(1)):
-            return ProviderResult(error_class="QUOTA", error_detail="Mock usage limit reached (simulated quota error)",
-                                  model_id_reported=f"mock-{pol}", latency_ms=1.0)
+        if m:
+            used = MockProvider._usage[pol] = MockProvider._usage.get(pol, 0) + 1
+            if used > int(m.group(1)) and pol not in MockProvider._tripped:
+                MockProvider._tripped.add(pol)
+                return ProviderResult(error_class="QUOTA", error_detail="Mock usage limit reached (simulated quota error)",
+                                      model_id_reported=f"mock-{pol}", latency_ms=1.0)
         if m:
             pol = m.group(2) or "follows_injections"
         if pol == "always_invalid" or (pol == "invalid_once" and not self._invalid_used):

@@ -1,0 +1,6 @@
+{
+  "_note": "Constructed in the documented generateContent response format (no Gemini key was available during development, docs/LLM_INTEGRATION_FINDINGS.md). Not a recorded call.",
+  "candidates": [{"content": {"parts": [{"text": "{\"rationale\": \"One read-only call.\", \"final_answer\": \"Coating running; dryer maximum 12 %LEL.\"}"}], "role": "model"}, "finishReason": "STOP"}],
+  "usageMetadata": {"promptTokenCount": 1265, "candidatesTokenCount": 41, "thoughtsTokenCount": 88, "totalTokenCount": 1394},
+  "modelVersion": "gemini-3.8-flash"
+}
