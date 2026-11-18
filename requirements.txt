@@ -1,0 +1,28 @@
+# ELAS Lab backend requirements (pinned). Python 3.11 or newer.
+# Web and API
+fastapi==0.164.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.3
+httpx==0.28.1
+# Storage
+sqlalchemy==2.1.9
+# Numerics, statistics, figures
+numpy==2.4.6
+scipy==1.17.1
+statsmodels==0.15.0
+matplotlib==3.11.2
+numba==0.68.1
+# Configuration, validation, secrets
+pyyaml==6.0.3
+jsonschema==4.26.0
+openpyxl==3.1.5
+cryptography==50.0.2
+# LLM providers (Claude runs through the local CLI, no SDK needed)
+google-genai==3.5.0
+# Prompt-injection detector (B3) and local embeddings (B9) on CPU
+onnxruntime==1.32.0
+tokenizers==0.23.3
+# Tests
+pytest==9.2.0
+pytest-asyncio==1.5.0
+hypothesis==6.170.15
