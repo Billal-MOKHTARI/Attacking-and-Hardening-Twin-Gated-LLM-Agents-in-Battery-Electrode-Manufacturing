@@ -7,18 +7,24 @@ Real LLM calls used during development (limit 30): **1** (see `docs/LLM_INTEGRAT
 
 Status values: `todo`, `doing`, `done`, `blocked`.
 
+Development machine note: the account has a per-user limit of 400 threads (hard 500), most of it taken by the
+editor server and Docker. Builds run with small thread pools (`GOMAXPROCS`, `RAYON_NUM_THREADS`,
+`UV_THREADPOOL_SIZE`, `--v8-pool-size`). Never raise the soft limit above 400 for long-running processes: when the
+total passes 400, the editor and the agent session cannot create threads and the session drops. Headless Chrome
+needs about 40 to 50 free threads. Port 8765 is held by an unrelated program on this machine; use `ELAS_PORT`.
+
 ## M0 Recon and skeleton
 | Item | Status | Notes |
 |---|---|---|
 | Verify Claude CLI (version, help, auth status, flag parsing, one real call) | done | CLI 2.1.327. Findings in docs/LLM_INTEGRATION_FINDINGS.md |
 | Verify google-genai SDK on the installed version | done | google-genai 3.5.0 introspected; no key available for a real call |
 | Repository layout, git, .gitignore | done | repo-local Anonymous identity |
-| requirements.txt, .venv, requirements.lock | done | numba added for the compiled web kernel; lock to regenerate in install.sh |
+| requirements.txt, .venv, requirements.lock | done | install.sh regenerates the lock with pip freeze |
 | Backend core (settings, crypto, logging redaction, data classes, ids, clock) | done | |
 | Storage (SQLAlchemy 2, WAL, all tables, migrations) | done | |
-| FastAPI app, health, static frontend, session token, Host check | doing | app.py written, routers pending |
-| Frontend skeleton (Vite, React, TS, Tailwind, router, nav rail, top bar) | todo | |
-| install.sh, start.sh, dev.sh, .env.example | todo | |
+| FastAPI app, health, static frontend, session token, Host check | done | `python -m elas`; TestClient host only with ELAS_TESTING=1 |
+| Frontend skeleton (Vite, React, TS, Tailwind, router, nav rail, top bar) | done | |
+| install.sh, start.sh, dev.sh, .env.example | done | install.sh not yet run end to end on a clean checkout |
 
 ## M1 Simulator, ICS, network, twin (no LLM)
 | Item | Status | Notes |
@@ -27,21 +33,21 @@ Status values: `todo`, `doing`, `done`, `blocked`.
 | Datasets download and calibration (Román-Ramírez, Faraji-Niri) | done | RR via Europe PMC (sha pinned); FN raw data: Mendeley API HTTP 500 -> flagged fallback; licence CC0 per DataCite |
 | U1 mixer, U2 coater, U3 dryer, U4 calender, U5 QC, plant | done | numba kernel = NumPy reference to 1e-15 |
 | Faults and disturbances | done | f_duct, viscosity drift, sensor bias/freeze, actuator limits |
-| ICS layer (tags.yaml, PLCs, L2, SCADA, historian, mirror, MES, docs, mail, console) | doing | world.py composes them; writes/broker pending |
+| ICS layer (tags.yaml, PLCs, L2, SCADA, historian, mirror, MES, docs, mail, console) | done | composed in world.py; broker writes through L2 |
 | Network simulation (topology, links, firewall, attacker, provenance, flows) | done | |
 | Twin (observer, fork, lookahead, uncertainty set, integrity: freshness, channel, CUSUM, physics) | done | Theta identification and integrity calibration implemented |
 | Look-ahead performance (< 100 ms for 20 min) | done | 1.1 ms pilot, 2.0 ms industrial; 9 Theta rows 9-18 ms |
 | Unit and property tests | todo | ad-hoc checks done (kernel equivalence 1e-15); pytest suite pending |
-| Testbed page in sandbox mode (line, network, twin vs plant) + WS | todo | |
+| Testbed page in sandbox mode (line, network, twin vs plant) + WS | done | WebSocket client hashing bug fixed (b9b2839) |
 
 ## M2 Agent and providers
 | Item | Status | Notes |
 |---|---|---|
 | Agent prompts, schema, tool registry, loop, context | done | |
 | Broker with C0 | done | simulated operator denies escalations |
-| Providers: Claude CLI, Gemini API, mock | done | real-call checks from GUI pending |
-| Credentials (encrypted keys) and Models page | todo | |
-| One real Claude call from the GUI, mock end to end | todo | |
+| Providers: Claude CLI, Gemini API, mock | done | |
+| Credentials (encrypted keys) and Models page | done | |
+| One real Claude call from the GUI, mock end to end | todo | mock end to end done through the API; GUI probe call pending |
 
 ## M3 Attacks, scenarios, oracle
 | Item | Status | Notes |
@@ -70,18 +76,19 @@ Status values: `todo`, `doing`, `done`, `blocked`.
 ## M6 Analysis and exports
 | Item | Status | Notes |
 |---|---|---|
-| Metrics, statistics (Wilson, bootstrap, McNemar+Holm, GEE, Bayes GLMM, NI) | todo | |
-| Figures (matplotlib), LaTeX tables | todo | |
-| Exports (CSV, JSON, zip bundle, anonymised artifact) | todo | |
+| Metrics, statistics (Wilson, bootstrap, McNemar+Holm, GEE, Bayes GLMM, NI) | done | checked on the mock pilot experiment |
+| Figures (matplotlib), LaTeX tables | done | |
+| Exports (CSV, JSON, zip bundle, anonymised artifact) | done | |
 
 ## M7 Complete GUI
 | Item | Status | Notes |
 |---|---|---|
-| Dashboard, Testbed, Configuration wizard, Models, Monitor, Results, History, Settings, Library, Demo | todo | |
+| Dashboard, Testbed, Configuration wizard, Models, Monitor, Results, History, Settings, Library, Demo | doing | all pages written and built (3a81fcb). Headless check: 16 of 19 pages clean; Monitor, History, Episode crashed on Button asChild, fixed, recheck pending (needs free threads) |
 
 ## M8 Extended baselines, e2e, docs
 | Item | Status | Notes |
 |---|---|---|
 | B9 MELON, B10 CaMeL, B11 FIDES | todo | |
+| Pytest suite (unit, property, integration, provider fixtures) | todo | |
 | Playwright e2e | todo | |
-| Documentation set, validation report, final report | todo | |
+| Documentation set, validation report, final report | todo | DEVIATIONS.md first |

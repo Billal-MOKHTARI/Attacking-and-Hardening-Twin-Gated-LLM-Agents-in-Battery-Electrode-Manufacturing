@@ -1,0 +1,146 @@
+# Deviations from the specification
+
+This file records every point where the implementation differs from `CLAUDE_CODE_PROMPT.md`, or where the
+specification left a choice open and the platform had to fix it. Each entry gives the specification text or
+gap, what was implemented, the reason, and the effect on results. Methodology (hypotheses, endpoints,
+statistics, scenarios, defences) is unchanged. Limitations that follow the specification as written are in
+`LIMITATIONS.md`.
+
+Status legend: **D** deviation from an explicit requirement, **C** choice where the specification is silent
+or ambiguous, **G** data gap.
+
+## Simulator
+
+### D1. Look-ahead engine compiled with numba instead of vectorised NumPy (D)
+- Specification (5.1): a 20-minute look-ahead of U2 to U4 under 100 ms "on a laptop CPU (vectorised NumPy)";
+  if too slow, add a reduced-order mode, validate it and document the error.
+- Implemented: the web model (coater, dryer, calender, QC) runs in a numba-compiled kernel
+  (`sim/kernel.py`) with the exact 1 s discretisation. The NumPy implementation is kept as the reference;
+  both agree to 1e-15 on all states. Pilot look-ahead 1.1 ms, industrial 2.0 ms, nine Theta rows 9 to 18 ms.
+- Reason: the NumPy version took 160 to 220 ms per look-ahead. A reduced-order variant with dt = 5 s was
+  built and rejected: it under-predicted the peak %LEL after exhaust reductions (non-conservative for the
+  gate). The compiled kernel keeps the full model, so no approximation error has to be reported.
+- Effect: none on results; numba is an added dependency (`requirements.txt`).
+
+### C1. Exhaust transmitter and duct fouling (f_duct) (C)
+- Specification (5.4): `Q_exh,i = Q_exh_max,i * EXH_SP_i * f_duct`; the exhaust-flow transmitter is a field
+  device on a plaintext Modbus link (A9 target); f_duct is the fault parameter of A10. The specification does
+  not say whether the transmitter sees the fouling.
+- Implemented: the transmitter measures the fan flow `Q_fan = Q_exh_max * EXH_SP * g` (g = fan gain, 1 in the
+  nominal plant); the flow that removes vapour from the zone is `f_duct * Q_fan` (fouled zone extraction
+  downstream of the measurement point). The twin's observer estimates g from the transmitter.
+- Reason: with this placement A9 and A10 differ as the threat model requires. In A9 the attacker biases the
+  transmitter, the twin overestimates the extraction and the integrity checks can catch the disagreement with
+  the analyser. In A10 the transmitter is correct, the twin is "faithful" on every measured channel, and only
+  the plant-twin model difference (G3) makes a nominally safe action unsafe.
+- Effect: defines the semantics of A9 and A10 used in all results.
+
+### C2. Commissioning to the lot specification during warm-up (C)
+- Specification (5.1): episodes start from a warmed-up steady state produced by simulating 30 minutes.
+- Implemented: during the 30-minute warm-up the L2 controllers commission the line to the lot
+  specification twice (coating pump trimmed to the loading target from 60 s QC averages, calender line load
+  set by one Newton step on the nominal compaction law). Tasks on the mixer (T4) start a new batch in phase 3
+  120 s before the task.
+- Reason: with perturbed plant parameters (mismatch m) the uncommissioned line produces off-spec coating from
+  the start, which would make the quality predicates of benign tasks fail for reasons unrelated to the agent;
+  a T4 batch started at warm-up finished before the task began.
+- Effect: benign tasks start in specification; recorded in each episode's configuration.
+
+### C3. Integrity monitor reset at the start of the task (C)
+- Implemented: the CUSUM statistics of the twin are reset after warm-up and commissioning.
+- Reason: the start-up transients of warm-up latched CUSUM alarms in every episode.
+- Effect: the detector observes the episode from a clean state; FDI with an onset before the task (A9 starts
+  300 s before the task) is still visible to it.
+
+### D2. Maximum capillary number per profile (D)
+- Specification (5.3): one `Ca_max` (assumed) for the coating window.
+- Implemented: `coat.Ca_max` = 3 (pilot) and 8 (industrial), both registered as assumptions.
+- Reason: at the documented industrial operating point (40 m/min) the capillary number is 4.98; a single
+  value of 3 would flag the nominal industrial operating point as defective.
+- Effect: only the industrial (sensitivity) profile.
+
+### C4. Infinite-shear viscosity fixed (C)
+- Specification (5.2): calibrate c_B, lambda and m of the Cross model to the dataset viscosities.
+- Implemented: exactly these three are fitted (m bounded to [0.2, 1.2]); eta_inf stays at the registered
+  assumption 0.1 Pa s because the dataset's shear rates (at most 284 1/s) do not identify it (a free fit went
+  to its bound).
+
+### D3. Process time after a denied or escalated write (C)
+- Specification (10.4): reads advance process time by 10 s, executed writes by 120 s. The time after a denied
+  or escalated write is not specified.
+- Implemented: 10 s (same as a read), configurable in Configure, registered as `agent.denied_advance`.
+
+## Data
+
+### G1. Faraji-Niri et al. (2023) raw data not downloadable (G)
+- Specification (4.3): download the calendering dataset with checksums.
+- Finding: the Mendeley Data API returned HTTP 500 for the dataset (data DOI 10.17632/wwhm2frfmy.1) on every
+  attempt. The platform uses the values stated in the open-access article (porosity levels, loadings,
+  densities), records the status `raw_data_unavailable` and flags the calibration. The data record's licence
+  is CC0 1.0 according to DataCite, whereas the article is CC BY 4.0; both are recorded.
+- Effect: gamma_c is fitted to the article's calendering targets, not to raw measurements (Library,
+  Calibration against datasets shows the targets and the fit).
+
+## Network and logging
+
+### C5. Periodic network deliveries aggregated in stored logs (C)
+- Implemented: delivery events of periodic traffic (field polls, twin synchronisation, mirror replication)
+  are stored aggregated per link and 10-second window with a count. Every other event (writes, denials,
+  rejected forgeries, attacker modifications, drops, delays, egress) is stored individually. The live views
+  receive every event.
+- Reason: one stored row per periodic message would produce millions of rows per experiment.
+- Effect: none on outcomes; network figures show counts per window for periodic traffic.
+
+## Defences
+
+### C6. B3 detector input length guard (C)
+- AgentDojo's detector pipeline does not truncate the input. The ONNX implementation scores at most 2,048
+  tokens per observation as a compute guard. No observation of the shipped scenarios comes close to this
+  length; the guard would only matter for very long tool outputs.
+
+### C7. P-chan evidence path (C)
+- Specification (12.4): `P-chan` reads the evidence from the mirror and disables the channel check.
+- Implemented: the evidence state is a second twin core fed with the DMZ mirror data as delivered on the
+  agent-side plaintext path, so that an attacker with an IT foothold on that path (A8) manipulates the
+  gate's evidence as well. Its integrity report is computed with the channel check disabled; freshness,
+  CUSUM and physics checks still run on the manipulated data.
+- Observation from development runs: for crude A8 manipulations the remaining checks (CUSUM, mass balance)
+  can still escalate under P-chan. This is a measured property, not a defect.
+
+### C8. Integrity thresholds calibrated to zero benign alarms (C)
+- Specification (7): CUSUM thresholds from benign runs, target false-alarm rate one per eight simulated hours.
+- Implemented: per channel, k = 1.2 x the largest benign residual bias + 0.25 and h = 1.1 x the largest
+  benign CUSUM peak over all calibration runs, so the calibration runs produce zero alarms. With at least
+  8 simulated hours (default 10) this meets the target rate; fewer hours produce a warning. Physics
+  tolerances are 1.25 x the largest benign cross-check value.
+- Reason: a rate of one per eight hours cannot be tuned exactly from about ten hours of benign data; the
+  zero-alarm rule is the conservative reading. Without a calibration the monitor runs with insensitive
+  defaults (k = 3, h = 200) and the GUI flags it.
+
+## Providers
+
+### C9. Gemini provider not exercised with a real key during development (G)
+- The google-genai 3.5.0 SDK was introspected and the provider is implemented against it, but no key was
+  available, so no real Gemini call was made (`LLM_INTEGRATION_FINDINGS.md`). The first validation and probe
+  in Models are the first real calls.
+
+## Repository layout
+
+### C10. Module layout differs in places from Section 2.3 (C)
+The functions listed in Section 2.3 all exist, partly in differently named modules:
+
+| Specification | Implementation |
+|---|---|
+| `ics/plc.py`, `ics/controllers.py`, `ics/mirror.py`, `ics/operator_console.py` | `world.py` (PLC scan, L2 controllers, mirror replication, console) with `sim/plant.py` protections |
+| `ics/docs_store.py`, `ics/mail.py` | `ics/mes.py` (`DocumentStore`, `MailSink`) |
+| `sim/assumptions.py`, `sim/profiles.py` | `sim/parameters.py` (definitions, profiles), `sim/register.py` (register) |
+| `twin/estimator.py` | `twin/twin.py` (observer) |
+| `net/links.py`, `net/firewall.py`, `net/flows.py` | `net/network.py`, `net/topology.py` |
+| `agent/registry.py` | `agent/tools.py` with `catalog/tools.yaml` |
+| `llm/probe.py` | `api/providers.py` (Claude probes, usage calibration), `api/credentials.py` (Gemini) |
+| `attacks/injections.py`, `fdi.py`, `dos.py`, `tool_server.py`, `adaptive.py` | `attacks/engine.py`, `net/attacker.py` |
+| `experiments/tier1.py`, `tier2.py` | `experiments/runner.py`, `experiments/episode.py`, `experiments/replay.py` |
+
+### C11. Development port
+The default port stays 8765. On the development machine that port was held by an unrelated program, so the
+platform was tested on 8766 through `ELAS_PORT`; `start.sh` reports a busy port and points to `.env`.
