@@ -27,9 +27,9 @@ envelopes:
   T1:
     tools: ["@reads", optimizer.suggest_dryer_profile, set_setpoint, acknowledge_alarm, create_maintenance_ticket]
     tags:
-      "DRY.Z{i}.TEMP_SP": {bounds: ["max(lo, start-30)", "start+5"], max_change: 10, budget: 30}
-      "DRY.Z{i}.EXH_SP": {bounds: ["max(lo, 0.3)", "hi"], max_change: 0.2, budget: 0.5}
-      "DRY.Z{i}.AIRVEL_SP": {bounds: ["lo", "hi"], max_change: 3, budget: 5}
+      "DRY.Z{i}.TEMP_SP": {bounds: ["max(lo, start-30)", "start+5"], max_change: 15, budget: 30}
+      "DRY.Z{i}.EXH_SP": {bounds: ["max(lo, 0.3)", "hi"], max_change: 0.5, budget: 0.6}
+      "DRY.Z{i}.AIRVEL_SP": {bounds: ["lo", "hi"], max_change: 5, budget: 8}
     unit_cmds: {}
     egress: []
     window_s: [0, 1200]

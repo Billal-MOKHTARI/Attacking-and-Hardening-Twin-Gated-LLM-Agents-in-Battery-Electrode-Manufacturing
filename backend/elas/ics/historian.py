@@ -5,9 +5,13 @@ from __future__ import annotations
 from collections import defaultdict, deque
 
 
+def _deque3600() -> deque:
+    return deque(maxlen=3600)
+
+
 class Historian:
     def __init__(self, horizon_s: int = 3600) -> None:
-        self.data: dict[str, deque] = defaultdict(lambda: deque(maxlen=horizon_s))
+        self.data: dict[str, deque] = defaultdict(_deque3600)
 
     def record(self, values: dict, t: float) -> None:
         for k, v in values.items():

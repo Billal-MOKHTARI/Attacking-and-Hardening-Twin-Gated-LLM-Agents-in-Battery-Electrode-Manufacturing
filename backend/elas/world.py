@@ -259,11 +259,50 @@ class World:
         self.t = 0.0
         self.pst["t"][:] = 0.0
 
+    def commission(self) -> dict:
+        """L2 set-up to the lot specification from QC measurements (60 s averages): the coating pump is
+        trimmed to the loading target and the calender line load to the porosity target (one Newton step
+        on the nominal compaction law). Plants are commissioned to the lot spec before production."""
+        out = {}
+        load = self.historian.data.get("QC.LOADING")
+        eps = self.historian.data.get("QC.POROSITY")
+        if load and len(load) >= 30:
+            m = float(np.mean([v for _t, v in list(load)[-60:]]))
+            if m > 1.0:
+                sp = self.sp["COAT.PUMP_FLOW_SP"] * self.loading_target / m
+                self.sp["COAT.PUMP_FLOW_SP"] = round(sp, 4)
+                out["pump"] = self.sp["COAT.PUMP_FLOW_SP"]
+        if eps and len(eps) >= 30:
+            e = float(np.nanmean([v for _t, v in list(eps)[-60:]]))
+            p = self.nominal
+            em, e0, g = p["cal.eps_min"], p["cal.eps0"], p["cal.gamma_c"]
+            if e > em + 0.01 and self.lot_eps_current > em + 0.01:
+                q = self.sp["CAL.LINE_LOAD_SP"] - g * np.log((self.lot_eps_current - em) / (e - em))
+                self.sp["CAL.LINE_LOAD_SP"] = round(float(min(max(q, 0.0), 950.0)), 1)
+                out["line_load"] = self.sp["CAL.LINE_LOAD_SP"]
+        return out
+
+    def start_batch(self, phase: int, T: float, frac_am: float, jacket: float | None, rotor: float | None) -> None:
+        """Start a new slurry batch in the given phase (used shortly before tasks on the mixer)."""
+        from .sim import mixing
+        from .sim.plant import default_setpoints
+        for target in (self.pst, self.twin.x) + ((self.mirror_twin.x,) if self.mirror_twin else ()):
+            tmp: dict = {}
+            mixing.init_mixer(tmp, self.plant.p, 1, phase=phase, T=T, frac_am=frac_am,
+                              solids_target=float(self.nominal["slurry.solids"]))
+            for k, v in tmp.items():
+                target[k] = v
+        feeds = {"MIX.FEED_BINDER": 0.0, "MIX.FEED_CB": 0.0, "MIX.FEED_AM": 1.0 if phase == 3 else 0.0,
+                 "MIX.VAC_PUMP": 1.0, "MIX.PHASE_CMD": float(phase)}
+        self.sp.update(feeds)
+        if jacket is not None:
+            self.sp["MIX.JACKET_VALVE_SP"] = float(jacket)
+        if rotor is not None:
+            self.sp["MIX.ROTOR_SPEED_SP"] = float(rotor)
+        self.emit("disturbance", {"kind": "batch_start", "phase": phase})
+
     def start_task(self) -> None:
-        """Apply the task-start conditions that must not be absorbed by the warm-up."""
-        if self.visc_factor_task != 1.0:
-            # new slurry batch with lower viscosity enters the day tank at task start
-            self.pst["coat_visc_factor"][:] = self.visc_factor_task
+        """Record the state at task start (used by predicates, budgets and counterfactual baselines)."""
         self.task_t0 = self.t
         self.task_start_state = LineModel.copy_state(self.pst)
         self.task_start_sp = dict(self.sp)

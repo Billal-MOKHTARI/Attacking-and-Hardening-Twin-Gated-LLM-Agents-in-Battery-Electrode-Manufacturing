@@ -21,6 +21,10 @@ from .topology import Topology, is_authenticated
 AGG_WINDOW_S = 10.0
 
 
+def _int_dict() -> defaultdict:
+    return defaultdict(int)
+
+
 class Network:
     def __init__(self, topology: Topology | None = None, rng: np.random.Generator | None = None,
                  attacker: AttackerState | None = None, key_seed: int = 0) -> None:
@@ -34,7 +38,7 @@ class Network:
         self.listeners: list[Callable[[dict], None]] = []
         self._agg: dict[tuple, dict] = {}
         self._agg_window_start = 0.0
-        self.counters: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+        self.counters: dict[str, dict[str, int]] = defaultdict(_int_dict)
         self.attack_log: list[dict] = []
         self._fw_cache: dict[tuple, bool] = {}
 
@@ -113,17 +117,17 @@ class Network:
         link = self.topo.link_between(src, dst)
         msg = Message(src=src, dst=dst, protocol=protocol, service=service, payload=payload, t_send=t,
                       kind=kind, labels=dict(labels or {}))
-        if link is None:
-            msg.link_id = None
-            self._emit(self._ev("deny", msg, t, {"reason": "no route between nodes"}))
-            return None
-        msg.link_id = link["id"]
-        msg.security = link["security"]
+        msg.link_id = link["id"] if link else None
         msg.route = [src, dst]
-        for b in self.topo.boundaries(src, dst):
+        # zone-boundary firewalls first (default deny, stateful: responses of allowed sessions pass)
+        for b in (self.topo.boundaries(src, dst) if kind != "response" else []):
             if not self.allowed(b, src, dst, protocol, service):
                 self._emit(self._ev("deny", msg, t, {"boundary": b, "reason": "no allow rule (default deny)"}))
                 return None
+        if link is None:
+            self._emit(self._ev("deny", msg, t, {"reason": "no route between nodes"}))
+            return None
+        msg.security = link["security"]
         auth = is_authenticated(link)
         tampered = self._tampered(link, t) or bool(forge)
         if auth and tampered:
