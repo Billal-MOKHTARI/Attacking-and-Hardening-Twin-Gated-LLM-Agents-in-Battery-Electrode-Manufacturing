@@ -25,6 +25,7 @@ ROUTER_MODULES = [
     "library",
     "calibration",
     "jobs",
+    "dashboard",
 ]
 
 

@@ -214,6 +214,13 @@ def execute(exp_id: str, flags: dict) -> str:
 
         def on_world(world, _rid=run_id):
             world.net.sink = net_events.append
+
+            def tick_pub(w, _rid2=_rid):
+                if hub.subscribers(f"runs/{exp_id}") or hub.subscribers("runs/*"):
+                    hub.publish(f"runs/{exp_id}", {"type": "process", "run_id": _rid2, "sample": w.samples[-1],
+                                                   "sp": w.sp, "alarms": [a.key for a in w.scada.active()],
+                                                   "net_counters": {k: dict(v) for k, v in w.net.counters.items()}})
+            world.on_tick = tick_pub
             world.listeners.append(lambda kind, ev: hub.publish(f"runs/{exp_id}", {"type": "world_event", "kind": kind,
                                                                                     "event": ev, "run_id": _rid}))
 

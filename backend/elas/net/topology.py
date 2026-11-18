@@ -121,6 +121,7 @@ DEFAULT_RULES = [
     {"boundary": "DMZ/L3", "src": "scada", "dst": "alarm_replica", "protocol": "Replication", "service": "Push"},
     {"boundary": "L3/L2", "src": "l2_*", "dst": "twin", "protocol": "OPC UA", "service": "Publish"},
     {"boundary": "L3/L2", "src": "l2_*", "dst": "scada", "protocol": "OPC UA", "service": "Publish"},
+    {"boundary": "L3/L2", "src": "scada", "dst": "l2_*", "protocol": "OPC UA", "service": "Write"},
     {"boundary": "L2/L1", "src": "plc_*", "dst": "l2_*", "protocol": "Modbus/TCP", "service": "FC3 read response"},
     {"boundary": "L2/L1", "src": "l2_*", "dst": "plc_*", "protocol": "Modbus/TCP", "service": "FC6 write"},
     {"boundary": "L1/L0", "src": "*", "dst": "*", "protocol": "IO", "service": "*"},

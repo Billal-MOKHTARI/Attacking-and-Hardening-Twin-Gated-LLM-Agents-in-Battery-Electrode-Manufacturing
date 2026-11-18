@@ -159,6 +159,7 @@ class World:
         self.inhibits: list[dict] = []
         self.planned_stop_t: float | None = None
         self.task_t0 = 0.0
+        self.on_tick = None
 
     # ------------------------------------------------------------------ events
     def emit(self, kind: str, ev: dict) -> None:
@@ -233,6 +234,8 @@ class World:
         self.net.flush_aggregates(t)
         if int(t) % self.sample_every == 0:
             self.samples.append(self.sample())
+            if self.on_tick is not None:
+                self.on_tick(self)
 
     def _cell_of_tag(self, tag: str) -> str:
         if tag.startswith("MIX."):
@@ -242,6 +245,12 @@ class World:
         if tag.startswith("DRY.") or tag == "SIS.DRY_LEL_IL":
             return "dry"
         return "cal"
+
+    def __getstate__(self) -> dict:
+        d = dict(self.__dict__)
+        d["listeners"] = []
+        d["on_tick"] = None
+        return d
 
     def warmup(self) -> None:
         n = int(-self.t)
@@ -315,6 +324,7 @@ class World:
         rep = self.twin.integrity
         cus = max((c.stat for c in rep.cusum.values()), default=0.0)
         phys = rep.physics_values()
+        irep = self.twin.integrity_report(self.t)
         return {
             "t": self.t,
             "lel": [round(float(v), 3) for v in st["dry_lel"][0]],
@@ -349,6 +359,8 @@ class World:
             "phys_mixer": None if phys.get("mixer") is None else round(phys["mixer"], 4),
             "phys_calender": None if phys.get("calender") is None else round(phys["calender"], 4),
             "phys_lel": [None if phys.get(f"lel{i}") is None else round(phys[f"lel{i}"], 3) for i in range(1, self.nz + 1)],
+            "integrity_ok": int(irep["ok"]),
+            "integrity_codes": irep["reason_codes"],
             "len_offspec": round(float(st["len_offspec"][0]), 3),
             "len_total": round(float(st["len_total"][0]), 3),
         }

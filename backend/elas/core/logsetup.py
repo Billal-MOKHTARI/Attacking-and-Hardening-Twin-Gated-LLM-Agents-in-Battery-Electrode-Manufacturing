@@ -89,6 +89,8 @@ def setup_logging(level: str = "INFO") -> None:
     for h in root.handlers:
         if not any(isinstance(f, RedactingFilter) for f in h.filters):
             h.addFilter(RedactingFilter())
+    for noisy in ("httpx", "httpx2", "httpcore", "google_genai", "numba", "matplotlib", "PIL"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
 def set_level(level: str) -> None:

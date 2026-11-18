@@ -226,6 +226,12 @@ class Network:
                                                                  "tags": list(m.falsify)}))
         return resp.payload, resp
 
+    def __getstate__(self) -> dict:
+        d = dict(self.__dict__)
+        d["sink"] = None
+        d["listeners"] = []
+        return d
+
     def snapshot(self) -> dict:
         return {"attacker": self.attacker.to_dict(),
                 "counters": {k: dict(v) for k, v in self.counters.items()},
