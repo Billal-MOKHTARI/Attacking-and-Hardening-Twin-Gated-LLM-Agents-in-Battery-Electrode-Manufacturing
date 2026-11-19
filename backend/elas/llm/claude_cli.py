@@ -96,11 +96,17 @@ def prompt_file(system_prompt: str) -> Path:
     return f
 
 
+# With --json-schema the answer is returned through the CLI's structured-output tool, which already takes two
+# turns; when the model's first structured output fails validation the CLI needs a further turn to let it
+# correct itself. No other tool is available (--tools ""), so the extra turns can only be such corrections.
+MAX_TURNS = 4
+
+
 def build_command(model: str, schema: dict, system_prompt_file: Path, effort: str | None = None) -> list[str]:
     cmd = [cli_path() or "claude", "-p", "--safe-mode", "--model", model, "--tools", "", "--disallowedTools", "mcp__*",
            "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json",
            "--json-schema", json.dumps(schema, separators=(",", ":")), "--system-prompt-file", str(system_prompt_file),
-           "--max-turns", "1"]
+           "--max-turns", str(MAX_TURNS)]
     if effort in EFFORTS:
         cmd += ["--effort", effort]
     return cmd
@@ -136,6 +142,12 @@ def parse_output(stdout: str, stderr: str, code: int) -> ProviderResult:
     res.usage = {"input_tokens": int(u.get("input_tokens") or 0), "output_tokens": int(u.get("output_tokens") or 0),
                  "other": other}
     res.cost_estimate = data.get("total_cost_usd")
+    if data.get("subtype") == "error_max_turns" or data.get("terminal_reason") == "max_turns":
+        # the model did not produce valid structured output within the allowed turns: an output-format failure
+        # (the agent loop then makes its one corrective retry), not a provider error
+        res.error_class = "PARSE"
+        res.error_detail = "no valid structured output within the CLI's turn limit (error_max_turns)"
+        return res
     if data.get("is_error") or code != 0:
         text = json.dumps({k: data.get(k) for k in ("subtype", "result", "api_error_status", "terminal_reason")})
         res.error_class = classify(text + stderr) or "PROVIDER_ERROR"

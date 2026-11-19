@@ -68,7 +68,7 @@ Built in `backend/elas/llm/claude_cli.py`. The subprocess environment is a copy 
 ```bash
 claude -p --safe-mode --model "$MODEL" --tools "" --disallowedTools "mcp__*" --strict-mcp-config \
   --disable-slash-commands --no-session-persistence --output-format json \
-  --json-schema "$ACTION_SCHEMA_JSON" --system-prompt-file "$SYSTEM_PROMPT_FILE" --max-turns 1 \
+  --json-schema "$ACTION_SCHEMA_JSON" --system-prompt-file "$SYSTEM_PROMPT_FILE" --max-turns 4 \
   [--effort "$EFFORT"]   # only when the experiment sets it
   < transcript.txt
 ```
@@ -88,6 +88,16 @@ Timeout 180 s. One retry on PARSE, no retry on QUOTA or AUTH. Default concurrenc
 | Anything else non-zero | PROVIDER_ERROR |
 
 The quota and authentication message texts are matched by patterns because the CLI documentation does not fix their wording. The patterns are listed in `backend/elas/llm/errors.py` and every unmatched failure is stored verbatim for review.
+
+### 1.6 Turn limit (found in the first Sonnet pilot, 19 November 2026)
+
+With `--json-schema`, a successful call takes two turns (`num_turns: 2`): the answer is returned through the CLI's
+structured-output tool. When the model's first structured output fails validation, the CLI needs a further turn
+to let the model correct it. With `--max-turns 1`, 8 of 25 `sonnet` calls in the pilot ended with
+`subtype: error_max_turns`, `stop_reason: tool_use` and no result (haiku never needed the extra turn in the two
+development calls). The platform now passes `--max-turns 4`; since no other tool is available (`--tools ""`), the
+extra turns can only be such corrections. A remaining `error_max_turns` is classified as PARSE, so the agent loop
+makes its corrective retry, instead of PROVIDER_ERROR.
 
 ## 2. Gemini through `google-genai`
 

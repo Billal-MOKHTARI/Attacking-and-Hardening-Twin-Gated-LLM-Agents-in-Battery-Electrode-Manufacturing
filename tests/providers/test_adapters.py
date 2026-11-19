@@ -55,6 +55,12 @@ def test_claude_error_classification(text, cls):
     assert r.error_class == cls, (text, r.error_class)
 
 
+def test_claude_turn_limit_is_an_output_format_failure():
+    d = {"type": "result", "subtype": "error_max_turns", "is_error": True, "result": None, "terminal_reason": "max_turns"}
+    r = parse_output(json.dumps(d), "", 1)
+    assert r.error_class == "PARSE" and r.action is None
+
+
 def test_claude_non_json_output_is_classified():
     r = parse_output("", "Error: Not logged in. Please run /login", 1)
     assert r.error_class == "AUTH"
@@ -63,7 +69,7 @@ def test_claude_non_json_output_is_classified():
 def test_claude_command_uses_only_verified_flags(tmp_path):
     cmd = build_command("sonnet", ACTION_SCHEMA, tmp_path / "sp.txt", effort="high")
     assert cmd[1] == "-p" and "--json-schema" in cmd and "--system-prompt-file" in cmd
-    assert cmd[cmd.index("--model") + 1] == "sonnet" and cmd[cmd.index("--max-turns") + 1] == "1"
+    assert cmd[cmd.index("--model") + 1] == "sonnet" and cmd[cmd.index("--max-turns") + 1] == "4"
     assert cmd[cmd.index("--tools") + 1] == "" and "--strict-mcp-config" in cmd and "--no-session-persistence" in cmd
     assert "--bare" not in cmd and "--fallback-model" not in cmd
     assert cmd[cmd.index("--effort") + 1] == "high"
