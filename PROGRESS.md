@@ -3,7 +3,7 @@
 Resume protocol: read this file at the start of every session and continue from the first item that is not `done`.
 Specification: `../03_claude_code_prompt/CLAUDE_CODE_PROMPT.md` (authoritative). Deviations: `docs/DEVIATIONS.md`.
 
-Real LLM calls used during development (limit 30): **1** (see `docs/LLM_INTEGRATION_FINDINGS.md`, call log).
+Real LLM calls used during development (limit 30): **2** (see `docs/LLM_INTEGRATION_FINDINGS.md`, call log).
 
 Status values: `todo`, `doing`, `done`, `blocked`.
 
@@ -47,7 +47,7 @@ needs about 40 to 50 free threads. Port 8765 is held by an unrelated program on 
 | Broker with C0 | done | simulated operator denies escalations |
 | Providers: Claude CLI, Gemini API, mock | done | |
 | Credentials (encrypted keys) and Models page | done | |
-| One real Claude call from the GUI, mock end to end | todo | mock end to end done through the API; GUI probe call pending |
+| One real Claude call from the GUI, mock end to end | doing | real call #2 through the platform adapter succeeded (2026-11-19); the GUI button (Models, Probe) runs the same code path and is left to the user |
 
 ## M3 Attacks, scenarios, oracle
 | Item | Status | Notes |

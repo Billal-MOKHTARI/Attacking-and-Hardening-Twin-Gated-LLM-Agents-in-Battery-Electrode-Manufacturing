@@ -112,3 +112,4 @@ Models listed on 18 November 2026 according to the specification: `gemini-4-argo
 | # | Date | Provider | Model requested | Model reported | Purpose | Result |
 |---|---|---|---|---|---|---|
 | 1 | 2026-11-18 | Claude CLI | `haiku` | `claude-haiku-5-5` | Verify JSON output fields, `structured_output` and `--max-turns 1` with the full reference invocation | Success, 4.3 s wall time, 1,265 input and 561 output tokens (264 thinking) |
+| 2 | 2026-11-19 | Claude CLI | `haiku` | `claude-haiku-5-5` | First call through the platform adapter (`ClaudeCLI.generate`: stripped environment, empty working directory, system-prompt file, schema, parsing) with the probe transcript | Success, 3.6 s, 2 input tokens plus 1,704 cache-creation tokens, 468 output tokens (220 thinking); structured output parsed |
