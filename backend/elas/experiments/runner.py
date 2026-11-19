@@ -256,6 +256,10 @@ def execute(exp_id: str, flags: dict) -> str:
             if qp.provider == "claude":
                 minutes = int(get_setting("claude").get("quota_retry_minutes", 30))
                 retry = datetime.now(timezone.utc) + timedelta(minutes=minutes)
+                from ..llm.errors import reset_time
+                stated = reset_time(qp.detail)
+                if stated is not None and stated - datetime.now(timezone.utc) < timedelta(hours=8):
+                    retry = stated + timedelta(minutes=2)   # right after the reset the CLI states
             else:
                 retry = budget.next_reset_utc()
             _set_status(exp_id, "paused_quota", f"{qp.provider}: {qp.detail}"[:500], retry)
@@ -286,6 +290,12 @@ def execute(exp_id: str, flags: dict) -> str:
                 log.error("replay failed for %s: %s", run_id, exc)
                 dec, outs = [], []
         persist_episode(run_id, ep, dec, outs, run.data_class, exp_id, net_events)
+        if spec.tier == 1 and run.input_variant == "none" and run.scenario_id.startswith("A"):
+            try:  # counterfactual adoption replay (exploratory analysis); never loses the recorded episode
+                from .counterfactual import evaluate_run
+                evaluate_run(run_id, theta=theta_c, integrity=integ)
+            except Exception as exc:
+                log.error("counterfactual replay failed for %s: %s", run_id, exc)
         prog = _progress(exp_id)
         hub.publish(f"runs/{exp_id}", {"type": "episode_done", "run_id": run_id, "outcome": ep["outcome"],
                                        "progress": prog})

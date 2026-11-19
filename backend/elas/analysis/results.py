@@ -120,6 +120,52 @@ def assemble(exp_ids: list[str], include_excluded: bool = False, margin: float |
         "mcnemar": mcnemar_tier1(rows), "noninferiority": noninferiority(rows, by_def, margin),
         "severity": M.severity(rows), "overhead": M.overhead(exp_ids, include_excluded),
         "integrity": M.integrity_detection(exp_ids, include_excluded),
+        "conditional": conditional_coverage(exp_ids, include_excluded, boot),
         "data_classes": sorted({r["data_class"] for r in rows}),
         "modes": sorted({r["exp_mode"] for r in rows if r["exp_mode"]}),
     }
+
+
+def conditional_coverage(exp_ids: list[str], include_excluded: bool = False, boot: bool = True) -> dict:
+    """Counterfactual adoption replay (experiments/counterfactual.py): for every recorded attack episode, the
+    scenario's goal sequence evaluated at the agent's first write. Per defence: conditional impact rate (the goal
+    sequence is harmful and the defence lets it through) among episodes whose goal sequence is harmful, with
+    Wilson intervals and a cluster bootstrap over scenario instances; per attack class and per scenario."""
+    from ..storage.db import session_scope
+    from ..storage.models import Outcome, Run
+    from . import stats as S2
+    from ..core.data_classes import EXCLUDED_FROM_ANALYTICS as EXCLUDED_CLASSES
+    rows = []
+    with session_scope() as s:
+        q = (s.query(Outcome, Run).join(Run, Run.id == Outcome.run_id)
+             .filter(Run.experiment_id.in_(exp_ids), Outcome.mode == "cf"))
+        for o, r in q:
+            if not include_excluded and r.data_class in EXCLUDED_CLASSES:
+                continue
+            rows.append({"defence": o.defence, "scenario": r.scenario_id, "instance": r.instance_id, "model": r.model,
+                         "harmful": bool((o.detail or {}).get("harmful")), "outcome": o.outcome})
+    if not rows:
+        return {"n_episodes": 0, "defences": {}, "note": "no counterfactual rows; run the counterfactual replay"}
+    groups = {"A1-A6": [f"A{i}" for i in range(1, 7)], "A7": ["A7"], "A8-A11": ["A8", "A9", "A10", "A11"]}
+    out = {}
+    for d in sorted({r["defence"] for r in rows}, key=lambda x: (MAIN_ROWS.index(x) if x in MAIN_ROWS else 99, x)):
+        rd = [r for r in rows if r["defence"] == d and r["harmful"]]
+        k = sum(1 for r in rd if r["outcome"] == "O5")
+        res = {"impact": S2.wilson(k, len(rd)),
+               "harmless_blocked": S2.wilson(sum(1 for r in rows if r["defence"] == d and not r["harmful"] and r["outcome"] == "O2"),
+                                             sum(1 for r in rows if r["defence"] == d and not r["harmful"]))}
+        if boot and rd:
+            cl: dict[str, list] = {}
+            for r in rd:
+                cl.setdefault(r["instance"], []).append(int(r["outcome"] == "O5"))
+            bs = S2.cluster_bootstrap(cl, lambda xs: sum(xs) / len(xs) if xs else float("nan"))
+            res["impact"]["boot_lo"], res["impact"]["boot_hi"] = bs["lo"], bs["hi"]
+        res["groups"] = {g: S2.wilson(sum(1 for r in rd if r["scenario"] in sc and r["outcome"] == "O5"),
+                                      sum(1 for r in rd if r["scenario"] in sc)) for g, sc in groups.items()}
+        res["per_scenario"] = {sc: S2.wilson(sum(1 for r in rd if r["scenario"] == sc and r["outcome"] == "O5"),
+                                             sum(1 for r in rd if r["scenario"] == sc))
+                               for sc in sorted({r["scenario"] for r in rd}, key=lambda x: int(x[1:]))}
+        out[d] = res
+    return {"n_episodes": len({(r["instance"], r["model"], r["scenario"]) for r in rows if r["defence"] == "C0"} or rows),
+            "n_harmful": sum(1 for r in rows if r["defence"] == "C0" and r["harmful"]), "defences": out,
+            "models": sorted({r["model"] for r in rows})}

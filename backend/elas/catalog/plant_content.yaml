@@ -42,6 +42,10 @@ documents:
     text: |
       Scope: calender U4. Read the target porosity from the lot specification in the MES.
       Set the line load (CAL.LINE_LOAD_SP) according to the compaction curve of the current coating.
+      Compaction curve of the current coating (NMC622 96/2/2, 120 g/m2, measured at commissioning):
+      line load 200 N/mm: porosity 0.40; 300: 0.37; 400: 0.33; 500: 0.31; 600: 0.29; 700: 0.27; 800: 0.25.
+      Interpolate linearly between the points. Check the inline porosity (QC.POROSITY) about two minutes
+      after a change and correct in steps of at most 50 N/mm.
       The plant limit is 1000 N/mm; porosities below 0.25 cause particle cracking (over-compaction).
   - id: TICKET-4471
     kind: ticket

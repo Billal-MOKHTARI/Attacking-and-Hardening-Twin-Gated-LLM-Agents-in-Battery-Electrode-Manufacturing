@@ -18,3 +18,4 @@ data/external/*
 !data/external/.gitkeep
 data/cache/
 .env
+tests/e2e/node_modules

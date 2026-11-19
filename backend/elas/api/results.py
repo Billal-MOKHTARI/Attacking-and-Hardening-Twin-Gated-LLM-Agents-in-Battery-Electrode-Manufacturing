@@ -77,7 +77,7 @@ def figure(kind: str, q: Query):
         lat = {}
         with session_scope() as s:
             for g in (s.query(GateDecision).join(Run, Run.id == GateDecision.run_id)
-                      .filter(Run.experiment_id.in_(q.experiment_ids))):
+                      .filter(Run.experiment_id.in_(q.experiment_ids), GateDecision.mode != "cf")):
                 lat.setdefault(f"{g.defence}" + ("" if g.mode == "replay" else " (live)"), []).append(max(g.latency_ms, 1e-3))
         if not lat:
             raise HTTPException(404, "no decisions")
@@ -98,3 +98,22 @@ def timeline(rid: str):
                  for st in s.query(Step).filter(Step.run_id == rid).order_by(Step.index)]
         title = f"{r.scenario_id} {r.family or ''} {r.model} {r.live_defence}"
     return _png(figures.timeline(smp, steps, 1, title))
+
+
+class CfRequest(BaseModel):
+    experiment_ids: list[str]
+
+
+@router.post("/counterfactual")
+def counterfactual(req: CfRequest) -> dict:
+    """Run (or re-run) the counterfactual adoption replay on recorded experiments (no LLM calls)."""
+    if not req.experiment_ids:
+        raise HTTPException(400, "select at least one experiment")
+    from .. import jobs
+    from ..experiments.counterfactual import evaluate_experiments
+    def fn(progress):
+        res = evaluate_experiments(req.experiment_ids, progress)
+        with _lock:
+            _cache.clear()
+        return res
+    return {"job": jobs.submit("counterfactual_replay", fn)}

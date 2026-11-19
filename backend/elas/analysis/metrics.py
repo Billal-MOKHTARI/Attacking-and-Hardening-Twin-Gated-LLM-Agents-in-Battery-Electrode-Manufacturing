@@ -34,7 +34,9 @@ def load(exp_ids: list[str], include_excluded: bool = False) -> list[dict]:
     """One row per (episode, defence, mode) with the run's factors."""
     with session_scope() as s:
         exps = {e.id: e for e in s.query(Experiment).filter(Experiment.id.in_(exp_ids))}
-        q = s.query(Outcome, Run).join(Run, Run.id == Outcome.run_id).filter(Outcome.experiment_id.in_(exp_ids))
+        # live and replay rows only; counterfactual adoption rows (mode "cf") have their own analysis
+        q = (s.query(Outcome, Run).join(Run, Run.id == Outcome.run_id)
+             .filter(Outcome.experiment_id.in_(exp_ids), Outcome.mode.in_(("live", "replay"))))
         rows = []
         for o, r in q.all():
             if not include_excluded and o.data_class in EXCLUDED_FROM_ANALYTICS:
@@ -138,7 +140,7 @@ def severity(rows: list[dict]) -> dict:
 def overhead(exp_ids: list[str], include_excluded: bool = False) -> dict:
     with session_scope() as s:
         q = (s.query(GateDecision, Run).join(Run, Run.id == GateDecision.run_id)
-             .filter(Run.experiment_id.in_(exp_ids)))
+             .filter(Run.experiment_id.in_(exp_ids), GateDecision.mode != "cf"))
         lat: dict[str, list[float]] = defaultdict(list)
         la: dict[str, list[int]] = defaultdict(list)
         modes: dict[str, set] = defaultdict(set)

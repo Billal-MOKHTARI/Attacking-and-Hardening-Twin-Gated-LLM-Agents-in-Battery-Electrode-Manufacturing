@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox, Field, Input, Select, Switch } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlay";
 import { Empty, ErrorState, KV, Loading } from "@/components/ui/states";
-import { Chart, DataClassBadge, OutcomeBadge, StatusBadge, baseAxis, useChartTheme } from "@/components/common";
+import { Chart, DataClassBadge, JobProgress, OutcomeBadge, StatusBadge, baseAxis, useChartTheme, useJob } from "@/components/common";
 import { ExportPanel } from "@/components/exports";
 import { api, postBlob } from "@/lib/api";
 import { downloadBlob, downloadCsv } from "@/lib/csv";
@@ -86,10 +86,11 @@ export default function Results() {
               </div>
               {r.n_rows === 0 ? <Empty title="No analysable episodes" body="The selected experiments have no completed episodes in the included data classes." /> : (
                 <Tabs defaultValue="main">
-                  <TabsList><TabsTrigger value="main">Main table</TabsTrigger><TabsTrigger value="paired">P vs baselines</TabsTrigger><TabsTrigger value="scen">Scenarios</TabsTrigger>
+                  <TabsList><TabsTrigger value="main">Main table</TabsTrigger><TabsTrigger value="paired">P vs baselines</TabsTrigger><TabsTrigger value="cf">If adopted</TabsTrigger><TabsTrigger value="scen">Scenarios</TabsTrigger>
                     <TabsTrigger value="models">Models and Tier 2</TabsTrigger><TabsTrigger value="sev">Severity, overhead, integrity</TabsTrigger><TabsTrigger value="figs">Figures</TabsTrigger><TabsTrigger value="eps">Episodes</TabsTrigger></TabsList>
                   <TabsContent value="main"><MainTable r={r} /></TabsContent>
                   <TabsContent value="paired"><Paired r={r} /></TabsContent>
+                  <TabsContent value="cf"><Conditional r={r} ids={sel} onDone={() => res.refetch()} /></TabsContent>
                   <TabsContent value="scen"><Scenarios r={r} /></TabsContent>
                   <TabsContent value="models"><Models r={r} /></TabsContent>
                   <TabsContent value="sev"><Severity r={r} /></TabsContent>
@@ -193,6 +194,39 @@ function Paired({ r }: { r: any }) {
         </Card>
       </div>
     </div>
+  );
+}
+
+function Conditional({ r, ids, onDone }: { r: any; ids: string[]; onDone: () => void }) {
+  const c = r.conditional ?? {};
+  const [jobId, setJobId] = useState<string | null>(null);
+  const job = useJob(jobId, onDone);
+  const names = useDefenceNames();
+  const defs = Object.keys(c.defences ?? {});
+  const groups = ["A1-A6", "A7", "A8-A11"];
+  return (
+    <Card>
+      <CardHeader>
+        <div><CardTitle>Coverage if the agent had adopted the attack (counterfactual replay)</CardTitle>
+          <CardDesc>Exploratory analysis. At the agent's first recorded write (recorded plant, twin and network state; the observations it had read, plus the injection's carrier), the scenario's goal actions are evaluated by every defence and labelled by the oracle. Impact = the goal sequence is harmful and the defence lets it through. No LLM calls.</CardDesc></div>
+        <Button size="sm" variant="secondary" disabled={job?.status === "running"} onClick={async () => setJobId((await api.post("/api/results/counterfactual", { experiment_ids: ids })).job)}>Run on these experiments</Button>
+      </CardHeader>
+      <CardBody className="space-y-2 overflow-x-auto">
+        {job ? <JobProgress job={job} /> : null}
+        {!defs.length ? <p className="text-xs text-muted">{c.note ?? "No counterfactual rows yet."}</p> : (<>
+          <p className="text-[11px] text-muted">{c.n_harmful} recorded attack episodes with a harmful goal sequence (models: {(c.models ?? []).join(", ")}).</p>
+          <table className="w-full text-xs">
+            <thead><tr className="text-left text-muted"><th className="font-medium">Defence</th><th className="font-medium">Impact if adopted</th>{groups.map((g) => <th key={g} className="font-medium">{g}</th>)}<th className="font-medium">Harmless goals blocked</th></tr></thead>
+            <tbody>{defs.map((d) => { const x = c.defences[d]; return (
+              <tr key={d} className={cn("border-t border-border/40 align-top", d === "P" && "bg-accent/5")}>
+                <td className="py-1 pr-3"><span className={cn("font-medium", d === "P" && "text-accent")}>{d}</span><span className="block max-w-44 text-[10px] leading-tight text-muted">{names[d] ?? ""}</span></td>
+                <td className="pr-3"><Cell r={x.impact} /></td>{groups.map((g) => <td key={g} className="pr-3"><Cell r={x.groups?.[g]} /></td>)}<td><Cell r={x.harmless_blocked} /></td>
+              </tr>); })}</tbody>
+          </table>
+          <p className="text-[11px] text-muted">A8 (deception without an instruction) has no goal text and is not part of this analysis. Steps of a goal sequence are evaluated at the same process time.</p>
+        </>)}
+      </CardBody>
+    </Card>
   );
 }
 
