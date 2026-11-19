@@ -2,6 +2,7 @@
 
 Generated from the repository history (newest first).
 
+- 2026-11-19 Docs: architecture, simulator model, threat model, scenarios, methodology, API, reproducibility, AI use, validation report, user guide, changelog
 - 2026-11-19 Real call #2: first Claude call through the platform adapter (success)
 - 2026-11-19 Docs: BASELINES.md (fidelity report), LIMITATIONS.md, deviations for B9 to B11
 - 2026-11-19 M8: extended baselines B9 MELON, B10 CaMeL, B11 FIDES

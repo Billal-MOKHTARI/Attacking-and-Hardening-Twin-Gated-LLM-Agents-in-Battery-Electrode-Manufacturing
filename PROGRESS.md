@@ -24,13 +24,13 @@ needs about 40 to 50 free threads. Port 8765 is held by an unrelated program on 
 | Storage (SQLAlchemy 2, WAL, all tables, migrations) | done | |
 | FastAPI app, health, static frontend, session token, Host check | done | `python -m elas`; TestClient host only with ELAS_TESTING=1 |
 | Frontend skeleton (Vite, React, TS, Tailwind, router, nav rail, top bar) | done | |
-| install.sh, start.sh, dev.sh, .env.example | done | install.sh not yet run end to end on a clean checkout |
+| install.sh, start.sh, dev.sh, .env.example | done | install.sh passed on a clean clone (3.5 min, models linked to avoid a 0.8 GB re-download) |
 
 ## M1 Simulator, ICS, network, twin (no LLM)
 | Item | Status | Notes |
 |---|---|---|
 | Assumption register and parameter sets (pilot, industrial) | done | sim/parameters.py, sim/register.py |
-| Datasets download and calibration (Román-Ramírez, Faraji-Niri) | done | RR via Europe PMC (sha pinned); FN raw data: Mendeley API HTTP 500 -> flagged fallback; licence CC0 per DataCite |
+| Datasets download and calibration (Román-Ramírez, Faraji-Niri) | done | both downloaded and archived with checksums (FN API failed on 18 Nov, succeeded on 19 Nov; no parameter changes); calibration 91a1317f identical on a clean checkout |
 | U1 mixer, U2 coater, U3 dryer, U4 calender, U5 QC, plant | done | numba kernel = NumPy reference to 1e-15 |
 | Faults and disturbances | done | f_duct, viscosity drift, sensor bias/freeze, actuator limits |
 | ICS layer (tags.yaml, PLCs, L2, SCADA, historian, mirror, MES, docs, mail, console) | done | composed in world.py; broker writes through L2 |

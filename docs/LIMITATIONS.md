@@ -9,8 +9,9 @@ from the specification are listed separately in `DEVIATIONS.md`.
   datasets where they exist (Román-Ramírez et al. 2021); many parameters remain assumptions (Library,
   Assumption register shows the source of each). The industrial profile is a sensitivity scenario with assumed
   geometry.
-- **Calendering data.** The raw Faraji-Niri et al. (2023) data could not be downloaded (repository API error);
-  the calender compaction law is fitted to the values stated in the article (`DEVIATIONS.md`, G1).
+- **Calendering data.** The Faraji-Niri et al. (2023) data report hydraulic pressure and roll gap, not line load;
+  the calender compaction law is fitted to porosity targets and compared with the dataset's porosity levels
+  (`DEVIATIONS.md`, G1).
 - **Coating head.** The public pilot data come from a comma-bar coater; both profiles simulate slot-die coating
   and use the datasets only for head-independent relations.
 - **One line, one plant.** Topology, tags, documents and tasks describe one fictitious electrode line.

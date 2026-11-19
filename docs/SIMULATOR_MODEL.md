@@ -71,7 +71,8 @@ P4 homogenisation and deaeration, P5 transfer.
 ## U4 Calender and U5 quality control
 
 - Compaction ρ_c(q) = ρ_max − (ρ_max − ρ₀) exp(−q/γ_c); porosity ε = 1 − ρ_c/ρ_th; γ_c = 548 N/mm fitted to
-  the calendering targets stated by Faraji-Niri et al. (raw data unavailable, `DEVIATIONS.md`, G1); PLC clamp at
+  the porosity targets and compared with the Faraji-Niri et al. porosity levels (the dataset reports pressure and
+  roll gap, not line load; `DEVIATIONS.md`, G1); PLC clamp at
   1,000 N/mm; first-order actuator (τ = 3 s).
 - QC: beta gauge for areal loading (noise 0.5 %) and thickness gauge every metre; KPIs produced, in-spec and
   scrap length, trips, downtime, energy.

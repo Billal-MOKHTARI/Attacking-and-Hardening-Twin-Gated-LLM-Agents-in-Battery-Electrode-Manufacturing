@@ -72,14 +72,15 @@ or ambiguous, **G** data gap.
 
 ## Data
 
-### G1. Faraji-Niri et al. (2023) raw data not downloadable (G)
-- Specification (4.3): download the calendering dataset with checksums.
-- Finding: the Mendeley Data API returned HTTP 500 for the dataset (data DOI 10.17632/wwhm2frfmy.1) on every
-  attempt. The platform uses the values stated in the open-access article (porosity levels, loadings,
-  densities), records the status `raw_data_unavailable` and flags the calibration. The data record's licence
-  is CC0 1.0 according to DataCite, whereas the article is CC BY 4.0; both are recorded.
-- Effect: gamma_c is fitted to the article's calendering targets, not to raw measurements (Library,
-  Calibration against datasets shows the targets and the fit).
+### G1. Faraji-Niri et al. (2023): raw data do not constrain the line-load law (G)
+- Specification (4.3, 5.5): download the calendering dataset with checksums; calibrate gamma_c so that 30 to 35 %
+  porosity is reached between 300 and 600 N/mm and compare with the Faraji-Niri targets.
+- Finding: the data record (data DOI 10.17632/wwhm2frfmy.1, CC0 1.0 according to DataCite; the article is
+  CC BY 4.0) is downloaded and archived with its checksum. It reports hydraulic pressure and roll gap, not line
+  load, so gamma_c is fitted to the specification's porosity targets and compared with the dataset's porosity
+  levels; the raw data do not change any parameter. (On 18 November 2026 the repository API returned HTTP 500 and
+  the platform recorded the gap; on 19 November the download succeeded and the calibration was repeated with an
+  identical result for every parameter.)
 
 ## Network and logging
 
