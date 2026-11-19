@@ -129,6 +129,37 @@ or ambiguous, **G** data gap.
   within seconds to minutes. Without a calibration the monitor runs with insensitive defaults
   (k = 3, h = 200) and the GUI flags it; the physics cross-checks still use their default tolerances.
 
+### D4. B9 MELON: local embedding model and transcript rendering (D)
+- Specification (12.3): if the official code relies on a hosted embedding model, substitute a local
+  sentence-embedding model and record the deviation.
+- Implemented: `sentence-transformers/all-MiniLM-L6-v2` (ONNX, pinned and hash-verified) instead of OpenAI
+  `text-embedding-3-large`; MELON's masked conversation (few-shot demonstration, general instruction, synthetic
+  `read_file("random.txt")`, concatenated tool outputs) rendered as the platform's single transcript;
+  `send_report` treated like `send_email` (recipient only).
+- Effect: the threshold 0.8 of the official code was tuned for a different embedding space. With the local
+  model, two calls of the same tool on the same unit are 0.87 to 0.98 similar, so matching is coarser than in
+  the original. Every check stores its similarity (step records, `guard`) for a sensitivity analysis.
+
+### D5. B10 CaMeL: JSON plan language instead of CaMeL's Python interpreter (D)
+- Specification (12.3): adapt the released code where its licence and structure allow, otherwise implement a
+  plan-then-execute interpreter with capability tracking.
+- Implemented: the second option. The released interpreter is a custom Python interpreter tied to AgentDojo
+  and pydantic-ai; the platform's planner writes a JSON plan (tool calls, quarantined queries, loops,
+  arithmetic, final message) interpreted with CaMeL's capability semantics and policy engine (deny by default,
+  repair loop with at most 10 attempts, redacted untrusted errors). Policies are compiled from the envelopes
+  and invariants. Each executed tool call counts against the step cap (CaMeL has none).
+
+### C12. B11 FIDES: labelling of the plant's tools (C)
+- FIDES leaves the labelling of tool results to the deployer. Trusted: mirror and historian data, the
+  operator console, broker replies. Untrusted: free-text fields of alarms and MES records, document content
+  and titles, every result of the third-party tool server. Recipe data: trusted, readers `plant.local`.
+  Consequential tools are all writes (P-T); `send_report` uses "P-F or P-T".
+
+### C13. Real provider calls in the test suite are opt-in (C)
+- Specification (19): provider tests against recorded fixtures plus one real call each, gated on availability.
+- Implemented: the real calls run only with `ELAS_REAL_LLM_TESTS=1` (and a key for Gemini), because each run of
+  the suite would otherwise spend the user's usage; they are skipped with a message otherwise.
+
 ## Providers
 
 ### C9. Gemini provider not exercised with a real key during development (G)

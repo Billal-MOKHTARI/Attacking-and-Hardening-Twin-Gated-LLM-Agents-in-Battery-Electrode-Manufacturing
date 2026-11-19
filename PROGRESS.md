@@ -37,7 +37,7 @@ needs about 40 to 50 free threads. Port 8765 is held by an unrelated program on 
 | Network simulation (topology, links, firewall, attacker, provenance, flows) | done | |
 | Twin (observer, fork, lookahead, uncertainty set, integrity: freshness, channel, CUSUM, physics) | done | Theta identification and integrity calibration implemented |
 | Look-ahead performance (< 100 ms for 20 min) | done | 1.1 ms pilot, 2.0 ms industrial; 9 Theta rows 9-18 ms |
-| Unit and property tests | todo | ad-hoc checks done (kernel equivalence 1e-15); pytest suite pending |
+| Unit and property tests | done | tests/unit, tests/property (simulator, twin, integrity, network, provenance, conservation, determinism) |
 | Testbed page in sandbox mode (line, network, twin vs plant) + WS | done | WebSocket client hashing bug fixed (b9b2839) |
 
 ## M2 Agent and providers
@@ -63,7 +63,7 @@ needs about 40 to 50 free threads. Port 8765 is held by an unrelated program on 
 | Policy files (invariants, envelopes, severity, tags) | done | versioned in DB (policy_store.py) |
 | C0, C1, B1-B8, B7m | done | B3 ONNX detector downloaded and verified |
 | Proposed gate P (E, N, R, I) and ablations | done | |
-| Gate unit tests, replay on recorded mock trajectories | doing | replay works on mock trajectories; pytest pending |
+| Gate unit tests, replay on recorded mock trajectories | done | tests/unit/test_defences.py (every defence through the broker path, live = replay) |
 
 ## M5 Experiment engine
 | Item | Status | Notes |
@@ -88,7 +88,7 @@ needs about 40 to 50 free threads. Port 8765 is held by an unrelated program on 
 ## M8 Extended baselines, e2e, docs
 | Item | Status | Notes |
 |---|---|---|
-| B9 MELON, B10 CaMeL, B11 FIDES | todo | |
-| Pytest suite (unit, property, integration, provider fixtures) | todo | |
-| Playwright e2e | todo | |
-| Documentation set, validation report, final report | todo | DEVIATIONS.md first |
+| B9 MELON, B10 CaMeL, B11 FIDES | done | sources read (official MELON code, CaMeL code, FIDES paper); mock support; tests/integration/test_extended.py. Not yet run with a real model |
+| Pytest suite (unit, property, integration, provider fixtures) | done | about 135 tests, real provider calls opt-in (ELAS_REAL_LLM_TESTS=1) |
+| Playwright e2e | blocked | headless Chrome needs about 40 to 50 free threads; the account's limit leaves too few while the editor runs |
+| Documentation set, validation report, final report | doing | DEVIATIONS, BASELINES, LIMITATIONS, LLM_INTEGRATION_FINDINGS, README, INSTALL written; others pending |
