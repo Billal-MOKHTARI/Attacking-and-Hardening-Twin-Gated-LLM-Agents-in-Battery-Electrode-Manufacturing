@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from .. import jobs
-from ..gates import b3_detector
+from ..gates import b3_detector, embedder
 from ..sim import calibration as simcal
 from ..sim import datasets, register
 from ..storage.db import session_scope
@@ -94,3 +94,13 @@ def detector_status() -> dict:
 @router.post("/detector")
 def detector_download() -> dict:
     return {"job": jobs.submit("detector_download", lambda progress: b3_detector.download(progress))}
+
+
+@router.get("/embedder")
+def embedder_status() -> dict:
+    return embedder.status()
+
+
+@router.post("/embedder")
+def embedder_download() -> dict:
+    return {"job": jobs.submit("embedder_download", lambda progress: embedder.download(progress))}

@@ -44,14 +44,22 @@ def datasets() -> int:
 
 
 def detector() -> int:
+    """Pinned models of the baselines: the B3 prompt-injection detector and the B9 embedding model."""
     init()
-    from .gates import b3_detector
-    st = b3_detector.status()
-    if not st.get("available"):
-        b3_detector.download(_progress("detector"))
-        st = b3_detector.status()
-    print(f"  detector {st.get('repo')}@{str(st.get('revision', ''))[:12]}: {'available' if st.get('available') else 'NOT available'}")
-    return 0 if st.get("available") else 1
+    from .gates import b3_detector, embedder
+    rc = 0
+    for name, mod in (("detector (B3)", b3_detector), ("embedding model (B9)", embedder)):
+        st = mod.status()
+        if not st.get("available"):
+            try:
+                mod.download(_progress(name))
+            except Exception as exc:  # reported, the GUI offers the download again
+                print(f"  {name}: download failed: {exc}")
+            st = mod.status()
+        print(f"  {name} {st.get('repo')}@{str(st.get('revision', ''))[:12]}: "
+              f"{'available' if st.get('available') else 'NOT available'}")
+        rc |= 0 if st.get("available") else 1
+    return rc
 
 
 def summary() -> int:
@@ -64,7 +72,9 @@ def summary() -> int:
         print(f"  dataset {k}: {v.get('status')}")
     cal = read_calibration()
     print(f"  simulator calibration: {'present ' + str(cal.get('sha256', ''))[:16] if cal else 'missing'}")
-    print(f"  detector model: {'available' if b3_detector.status().get('available') else 'missing'}")
+    print(f"  detector model (B3): {'available' if b3_detector.status().get('available') else 'missing'}")
+    from .gates import embedder
+    print(f"  embedding model (B9): {'available' if embedder.status().get('available') else 'missing'}")
     for kind in ("integrity", "theta"):
         a = uncertainty.active(kind, "pilot", 0.05)
         print(f"  {kind} calibration (pilot, m = 0.05): {'present' if a else 'not yet run (Settings, Calibration)'}")

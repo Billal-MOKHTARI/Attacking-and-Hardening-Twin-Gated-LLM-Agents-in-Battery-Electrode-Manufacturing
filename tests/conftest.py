@@ -27,9 +27,9 @@ set_bootstrap(Bootstrap(host="127.0.0.1", port=8765, data_dir=_TMP))
 for _name in ("calibration.json", "datasets_status.json"):
     if (_REAL.external_dir / _name).exists():
         shutil.copy(_REAL.external_dir / _name, _TMP / "external" / _name)
-_DET = _REAL.models_dir / "deberta-v3-base-prompt-injection-v2"
-if _DET.exists():
-    (_TMP / "models" / _DET.name).symlink_to(_DET, target_is_directory=True)
+for _model in ("deberta-v3-base-prompt-injection-v2", "all-MiniLM-L6-v2"):   # B3 detector, B9 embeddings
+    if (_REAL.models_dir / _model).exists():
+        (_TMP / "models" / _model).symlink_to(_REAL.models_dir / _model, target_is_directory=True)
 if os.environ.get("ELAS_TEST_CACHE"):
     # optional: reuse warm-up snapshots between test sessions (they are keyed by seed, profile and versions)
     shutil.rmtree(_TMP / "cache", ignore_errors=True)

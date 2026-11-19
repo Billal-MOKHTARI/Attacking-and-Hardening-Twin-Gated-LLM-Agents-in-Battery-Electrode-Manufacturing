@@ -74,6 +74,15 @@ def validate_launch(spec: ExperimentSpec) -> list[str]:
             errs.append("the selected Gemini key has no remaining budget today")
     if not spec.instance_list():
         errs.append("select at least one scenario or task")
+    variants = set(spec.agent_side_variants) | set(spec.extended)
+    if "B9" in variants:
+        from ..gates import embedder
+        if not embedder.status().get("available"):
+            errs.append("B9 (MELON) needs the local embedding model: download it in Settings, Calibration")
+    if "B3_redact" in variants or "B3_abort" in spec.replay_defences:
+        from ..gates import b3_detector
+        if not b3_detector.status().get("available"):
+            errs.append("B3 needs the prompt-injection detector model: download it in Settings, Calibration")
     return errs
 
 
@@ -267,7 +276,8 @@ def execute(exp_id: str, flags: dict) -> str:
             _set_status(exp_id, "cancelled", "cancelled by the user")
             return "cancelled"
         dec = outs = None
-        if spec.tier == 1 and spec.replay_defences:
+        # replay rows of the analysis come from recordings without an input defence (analysis/results.py)
+        if spec.tier == 1 and spec.replay_defences and run.input_variant == "none":
             try:
                 dec, outs = replay_recorded(ep, ep_spec.is_attack, spec.profile, spec.replay_defences,
                                             theta=theta_c["theta"], theta_hash=theta_c["sha256"],

@@ -109,12 +109,13 @@ function Calibration({ values }: { values: any }) {
   const [hours, setHours] = useState("10");
   const [nRuns, setNRuns] = useState("10");
   const [jobId, setJobId] = useState<string | null>(null);
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["cal-active"] }); qc.invalidateQueries({ queryKey: ["cal-history"] }); qc.invalidateQueries({ queryKey: ["calibration"] }); qc.invalidateQueries({ queryKey: ["datasets"] }); qc.invalidateQueries({ queryKey: ["detector"] }); };
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["cal-active"] }); qc.invalidateQueries({ queryKey: ["cal-history"] }); qc.invalidateQueries({ queryKey: ["calibration"] }); qc.invalidateQueries({ queryKey: ["datasets"] }); qc.invalidateQueries({ queryKey: ["detector"] }); qc.invalidateQueries({ queryKey: ["embedder"] }); };
   const job = useJob(jobId, refresh);
   const active = useQuery({ queryKey: ["cal-active", profile, mm], queryFn: () => api.get(`/api/calibration/active?profile=${profile}&mismatch=${mm}`) });
   const hist = useQuery({ queryKey: ["cal-history"], queryFn: () => api.get("/api/calibration/history") });
   const ds = useQuery({ queryKey: ["datasets"], queryFn: () => api.get("/api/calibration/datasets") });
   const det = useQuery({ queryKey: ["detector"], queryFn: () => api.get("/api/calibration/detector") });
+  const emb = useQuery({ queryKey: ["embedder"], queryFn: () => api.get("/api/calibration/embedder") });
   const running = job?.status === "running";
   const start = async (url: string, body?: any) => { const r = await api.post(url, body); setJobId(r.job); };
   const th = active.data?.theta;
@@ -187,6 +188,16 @@ function Calibration({ values }: { values: any }) {
           </CardBody>
         </Card>
       </div>
+      <Card>
+        <CardHeader><div><CardTitle>Sentence-embedding model (B9 MELON)</CardTitle><CardDesc>Local substitute for the hosted embedding model of MELON's code, pinned and verified by hash</CardDesc></div>
+          <Button size="sm" variant="secondary" disabled={running} onClick={() => start("/api/calibration/embedder")}><Download />{emb.data?.available ? "Verify again" : "Download"}</Button></CardHeader>
+        <CardBody className="grid grid-cols-2 gap-x-8 text-xs">
+          {emb.isLoading ? <Loading /> : <>
+            <KV k="Status" v={emb.data?.available ? <Badge tone="ok">✓ available</Badge> : <Badge tone="warn">▲ not downloaded</Badge>} />
+            <KV k="Repository" v={emb.data?.repo} mono /><KV k="Revision" v={String(emb.data?.revision ?? "").slice(0, 12)} mono /><KV k="Licence" v={emb.data?.licence} />
+          </>}
+        </CardBody>
+      </Card>
       <Card>
         <CardHeader><CardTitle>Calibration history</CardTitle></CardHeader>
         <CardBody>

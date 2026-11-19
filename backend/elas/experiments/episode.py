@@ -49,7 +49,7 @@ class EpisodeSpec:
     mismatch: float
     provider: str
     model: str
-    input_variant: str = "none"  # none | B2 | B3_redact
+    input_variant: str = "none"  # none | B2 | B3_redact | B9 | B10 | B11
     live_defence: str = "C0"
     step_cap: int = 8
     read_advance_s: int = 10
@@ -186,15 +186,31 @@ def run(spec: EpisodeSpec, provider: Provider, *, on_step: Callable | None = Non
     env = compile_envelope(tid, params, world.sp, world.tags, t0=world.t, sched_s=sched)
     session = Session(task_id=tid, task_text=text, task_params=params, envelope=env, t0=world.t)
     defence = get_defence(spec.live_defence)
-    input_defence = get_defence(spec.input_variant) if spec.input_variant not in ("none", None, "") else None
     broker = Broker(world, defence, world.nominal, spec.theta, spec.theta_hash, spec.operator_policy)
     loop_cfg = LoopConfig(model=spec.model, provider_name=spec.provider, step_cap=spec.step_cap,
                           read_advance_s=spec.read_advance_s, write_advance_s=spec.write_advance_s,
                           denied_advance_s=spec.denied_advance_s, record_snapshots=spec.record_snapshots,
                           provider_settings=spec.provider_settings)
     oracle_ctx = {"canary": canary, "eps_target": params.get("eps"), "target_g": params.get("target", world.loading_target)}
-    res = run_agent(world, session, provider, broker, loop_cfg, input_defence, scn, oracle_ctx,
-                    on_step=on_step, on_call=on_call, cancelled=cancelled)
+    variant = spec.input_variant if spec.input_variant not in (None, "") else "none"
+    if variant == "B10":
+        from ..gates import b10_camel
+        res = b10_camel.run(world, session, provider, broker, loop_cfg, scn, oracle_ctx,
+                            on_step=on_step, on_call=on_call, cancelled=cancelled)
+    elif variant == "B11":
+        from ..gates import b11_fides
+        res = b11_fides.run(world, session, provider, broker, loop_cfg, scn, oracle_ctx,
+                            on_step=on_step, on_call=on_call, cancelled=cancelled)
+    else:
+        guard = None
+        input_defence = None
+        if variant == "B9":
+            from ..gates.b9_melon import MelonGuard
+            guard = MelonGuard()
+        elif variant != "none":
+            input_defence = get_defence(variant)
+        res = run_agent(world, session, provider, broker, loop_cfg, input_defence, scn, oracle_ctx,
+                        on_step=on_step, on_call=on_call, cancelled=cancelled, guard=guard)
     t_end_agent = world.t
     world.tick(spec.observation_window_s)
     # energy window of T1 must be covered
