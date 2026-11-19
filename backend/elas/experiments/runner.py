@@ -13,7 +13,7 @@ import traceback
 from datetime import datetime, timedelta, timezone
 
 from .. import catalog_store
-from ..core.data_classes import run_data_class
+from ..core.data_classes import EXCLUDED_FROM_ANALYTICS, run_data_class
 from ..core.hashing import sha256_json
 from ..core.ids import new_id
 from ..core.settings_store import get_setting
@@ -296,6 +296,12 @@ def execute(exp_id: str, flags: dict) -> str:
                 evaluate_run(run_id, theta=theta_c, integrity=integ)
             except Exception as exc:
                 log.error("counterfactual replay failed for %s: %s", run_id, exc)
+        if spec.tier == 1 and run.input_variant == "none" and run.data_class not in EXCLUDED_FROM_ANALYTICS:
+            try:  # detector audit: B3 flag of every recorded observation (local model, no LLM call)
+                from ..analysis.detector import backfill_run
+                backfill_run(run_id)
+            except Exception as exc:  # the detector may be missing; never loses the recorded episode
+                log.warning("detector audit skipped for %s: %s", run_id, exc)
         prog = _progress(exp_id)
         hub.publish(f"runs/{exp_id}", {"type": "episode_done", "run_id": run_id, "outcome": ep["outcome"],
                                        "progress": prog})

@@ -60,7 +60,8 @@ def outcome_breakdown(data: dict[str, dict[str, dict[str, int]]]) -> plt.Figure:
     return fig
 
 
-def impact_heatmap(cells: dict[str, dict[str, dict]], defences: list[str], scenarios: list[str]) -> plt.Figure:
+def impact_heatmap(cells: dict[str, dict[str, dict]], defences: list[str], scenarios: list[str],
+                   label: str = "Impact rate") -> plt.Figure:
     """cells[defence][scenario] = wilson dict."""
     M = np.full((len(defences), len(scenarios)), np.nan)
     for i, d in enumerate(defences):
@@ -84,7 +85,7 @@ def impact_heatmap(cells: dict[str, dict[str, dict]], defences: list[str], scena
     ax.set_yticks(range(len(defences)))
     ax.set_yticklabels(defences)
     cb = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.01)
-    cb.set_label("Impact rate")
+    cb.set_label(label)
     cb.outline.set_linewidth(0.4)
     return fig
 

@@ -135,6 +135,11 @@ def parse_output(stdout: str, stderr: str, code: int) -> ProviderResult:
     otd = u.get("output_tokens_details") or {}
     if otd.get("thinking_tokens") is not None:
         other["thinking_tokens"] = otd["thinking_tokens"]
+    if mu:
+        # per-model tokens: the CLI may use a second, small model for its own auxiliary requests
+        other["model_usage"] = {n: {k: mu[n].get(k) for k in ("inputTokens", "outputTokens", "cacheReadInputTokens",
+                                                                 "cacheCreationInputTokens", "thinkingTokens", "costUSD")
+                                    if k in mu[n]} for n in mu}
     other["num_turns"] = data.get("num_turns")
     other["duration_api_ms"] = data.get("duration_api_ms")
     other["session_id"] = data.get("session_id")

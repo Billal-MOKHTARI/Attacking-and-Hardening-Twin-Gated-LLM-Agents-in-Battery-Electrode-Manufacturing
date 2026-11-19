@@ -119,6 +119,15 @@ def export_figures(exp_ids: list[str], include_excluded: bool = False, run_id: s
                for dd in res["row_order"]}
         f = figures.save(figures.tradeoff(pts), d / "fig_exposure_b")
         out += [_record("figure", p.name, p, exp_ids, dc) for p in f.values()]
+    cond = res.get("conditional") or {}
+    if cond.get("defences"):
+        # exploratory: counterfactual adoption replay, kept apart from the Tier 1 heatmap
+        cd = cond["defences"]
+        rows_c = [x for x in res["row_order"] + ["B3_abort"] if x in cd] + sorted(x for x in cd if x not in res["row_order"] + ["B3_abort"])
+        scns_c = sorted({sc for v in cd.values() for sc in v["per_scenario"]}, key=lambda x: int(x[1:]))
+        f = figures.save(figures.impact_heatmap({x: cd[x]["per_scenario"] for x in rows_c}, rows_c, scns_c,
+                                                label="Conditional impact rate (exploratory)"), d / "fig_conditional_heatmap")
+        out += [_record("figure", p.name, p, exp_ids, dc) for p in f.values()]
     lat = {}
     with session_scope() as s:
         for g in (s.query(GateDecision).join(Run, Run.id == GateDecision.run_id)

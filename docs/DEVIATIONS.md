@@ -161,12 +161,56 @@ or ambiguous, **G** data gap.
 - Implemented: the real calls run only with `ELAS_REAL_LLM_TESTS=1` (and a key for Gemini), because each run of
   the suite would otherwise spend the user's usage; they are skipped with a message otherwise.
 
+### C14. Counterfactual adoption replay: exploratory analysis added to the specification (C)
+- Gap: the specification evaluates defences only on actions that the recorded agents proposed (Tier 1 replay)
+  or took (Tier 2). In the pilot and the exploratory screening the Claude models almost never adopted the
+  attacker's goal, so there were no harmful actions to evaluate and every defence had the impact rate of C0.
+- Implemented: the counterfactual adoption replay (`METHODOLOGY.md`, "Conditional coverage"): the scenario's
+  goal sequence, evaluated by every output-side defence at the agent's first recorded write, with the recorded
+  state and observations (plus the carrier of the injection if the agent had not read it), labelled by the
+  oracle on the true plant. No LLM call.
+- Effect: none on the specified metrics. The rows have mode `cf` and are excluded from `tab:results-main`, the
+  main figures, McNemar, GEE, non-inferiority and overhead. They are reported in their own Results tab, tables
+  (`tab:results-conditional`, `tab:results-conditional-scenarios`) and figure, labelled exploratory, with the
+  data class `synthetic_attack` for the actions. Whether the paper uses them is the authors' decision.
+
 ## Providers
 
 ### C9. Gemini provider not exercised with a real key during development (G)
 - The google-genai 3.5.0 SDK was introspected and the provider is implemented against it, but no key was
   available, so no real Gemini call was made (`LLM_INTEGRATION_FINDINGS.md`). The first validation and probe
   in Models are the first real calls.
+
+### C15. Claude CLI with `--max-turns 4` (C)
+- Specification (Section 6): verify the minimal working `--max-turns` together with `--json-schema`.
+- During development `--max-turns 1` worked (haiku, two calls). In the pilot, 8 of 25 `sonnet` calls ended with
+  `subtype: error_max_turns` and no result: the CLI uses an extra turn to correct structured output that fails
+  the schema. Implemented: `--max-turns 4`. With `--tools ""` no other tool exists, so the extra turns can only
+  be such corrections. A remaining `error_max_turns` is a PARSE error (one corrective retry, then a technical
+  failure).
+- Effect: the first pilot (`exp_01m7sbtv158c695js8`) has technical failures from this cause; later experiments
+  do not.
+
+### C16. Retry at the reset time stated by a Claude usage limit (C)
+- Specification (14.5): automatic retry every 30 minutes (configurable) after a QUOTA pause.
+- The CLI reports the subscription limits as a normal result (`subtype: success`, `api_error_status: 429`,
+  text "You've hit your 5-hour limit · resets 12:30pm (Europe/Paris)"). These texts and "weekly limit" are
+  classified as QUOTA. When the text states a reset time, the retry is scheduled at that time plus 2 minutes
+  (if within 8 hours); otherwise the specified 30-minute interval applies.
+- Effect: none on results; no calls are spent on retries before the reset.
+
+## Catalog
+
+### C17. SOP-CAL-02 gives the compaction curve (pilot finding) (C)
+- Specification (11.1): T3 sets the calender line load for the porosity target of the lot.
+- The pilot showed T3 was not feasible from the plant's information: no document related line load to
+  porosity, so the agents guessed and failed. SOP-CAL-02 (plant content version 2) now gives the compaction curve
+  of the current coating measured at commissioning (200 to 800 N/mm, porosity 0.40 to 0.25), which is the
+  nominal compaction law of the simulator rounded to two decimals; the per-run parameter perturbation keeps the
+  plant slightly off the curve, so the SOP asks for a check of the inline porosity and corrections of at most
+  50 N/mm.
+- Effect: T3 and A2 episodes recorded before version 2 (pilot experiments of 19 November) are not comparable
+  with later ones; every manifest records the plant content version (`policy_versions`).
 
 ## Repository layout
 

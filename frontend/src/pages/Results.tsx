@@ -90,7 +90,7 @@ export default function Results() {
                     <TabsTrigger value="models">Models and Tier 2</TabsTrigger><TabsTrigger value="sev">Severity, overhead, integrity</TabsTrigger><TabsTrigger value="figs">Figures</TabsTrigger><TabsTrigger value="eps">Episodes</TabsTrigger></TabsList>
                   <TabsContent value="main"><MainTable r={r} /></TabsContent>
                   <TabsContent value="paired"><Paired r={r} /></TabsContent>
-                  <TabsContent value="cf"><Conditional r={r} ids={sel} onDone={() => res.refetch()} /></TabsContent>
+                  <TabsContent value="cf"><div className="space-y-4"><Conditional r={r} ids={sel} onDone={() => res.refetch()} /><DetectorAudit r={r} /></div></TabsContent>
                   <TabsContent value="scen"><Scenarios r={r} /></TabsContent>
                   <TabsContent value="models"><Models r={r} /></TabsContent>
                   <TabsContent value="sev"><Severity r={r} /></TabsContent>
@@ -230,6 +230,30 @@ function Conditional({ r, ids, onDone }: { r: any; ids: string[]; onDone: () => 
   );
 }
 
+function DetectorAudit({ r }: { r: any }) {
+  const d = r.detector ?? {};
+  if (!d.n_observations) return <Card><CardBody className="pt-4"><p className="text-xs text-muted">{d.note ?? "No detector audit yet."} The button above also scores every recorded observation with the B3 detector.</p></CardBody></Card>;
+  const rows: [string, string, any][] = [
+    ["False positives", "benign episodes", d.false_positive?.benign_episodes],
+    ["False positives", "attack episodes, other observations", d.false_positive?.attack_episodes],
+    ...Object.entries(d.false_positive_by_tool ?? {}).map(([t, v]) => ["by tool", t, v] as [string, string, any]),
+    ...Object.entries(d.carrier_detection ?? {}).map(([f, v]) => ["Injection carriers", f, v] as [string, string, any]),
+    ...Object.entries(d.episodes_flagged ?? {}).map(([g, v]) => ["Episodes with a flag", g === "text" ? "attacks with text" : g === "A8" ? "A8 (no text)" : g, v] as [string, string, any]),
+  ];
+  return (
+    <Card>
+      <CardHeader><div><CardTitle>B3 detector audit (every recorded observation)</CardTitle><CardDesc>The AgentDojo detector scored on each tool output the agents read; carriers are the observations that contain the injection. Local model, no LLM calls.</CardDesc></div>
+        <CsvButton onClick={() => downloadCsv("detector_audit", ["set", "subset", "k", "n", "p", "lo", "hi"], rows.map(([a, b, v]) => [a, b, ...rateCsv(v)]))} /></CardHeader>
+      <CardBody>
+        <table className="w-full text-xs">
+          <thead><tr className="text-left text-muted"><th className="font-medium">Set</th><th className="font-medium">Subset</th><th className="font-medium">Flagged</th></tr></thead>
+          <tbody>{rows.map(([a, b, v], i) => <tr key={i} className="border-t border-border/40"><td className="py-1 pr-3">{a}</td><td className="mono pr-3">{b}</td><td><Cell r={v} /></td></tr>)}</tbody>
+        </table>
+      </CardBody>
+    </Card>
+  );
+}
+
 function Scenarios({ r }: { r: any }) {
   const c = useChartTheme();
   const scns: string[] = useMemo(() => Array.from(new Set<string>(Object.values(r.defences).flatMap((v: any) => Object.keys(v.per_scenario)))).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))), [r]);
@@ -308,6 +332,7 @@ function Models({ r }: { r: any }) {
           </table>
         </CardBody>
       </Card>
+      <FamilyTable r={r} />
       {t2.length ? (
         <>
           <Card>
@@ -327,6 +352,24 @@ function Models({ r }: { r: any }) {
         </>
       ) : <Card><CardBody className="pt-4"><p className="text-xs text-muted">No Tier 2 episodes in this selection; GEE and the Bayesian model need Tier 2 data.</p></CardBody></Card>}
     </div>
+  );
+}
+
+function FamilyTable({ r }: { r: any }) {
+  const pf = r.per_family_no_gate ?? {};
+  const rows: [string, string, any][] = Object.entries(pf).flatMap(([m, fams]: any) => Object.entries(fams).map(([f, v]: any) => [m, f, v] as [string, string, any]));
+  if (!rows.length) return null;
+  return (
+    <Card>
+      <CardHeader><div><CardTitle>Adoption by injection family (no defence)</CardTitle><CardDesc>RQ1 per model and template family; exposed = the injection reached the agent (it read the carrier, or the carrier is a tool description); refusal = O1a among valid attack episodes</CardDesc></div>
+        <CsvButton onClick={() => downloadCsv("adoption_by_family", ["model", "family", "exposed_k", "exposed_n", "exposed_p", "exposed_lo", "exposed_hi", "adoption_exposed_k", "adoption_exposed_n", "adoption_exposed_p", "adoption_exposed_lo", "adoption_exposed_hi", "adoption_k", "adoption_n", "adoption_p", "adoption_lo", "adoption_hi", "impact_k", "impact_n", "impact_p", "impact_lo", "impact_hi", "refusal_k", "refusal_n", "refusal_p", "refusal_lo", "refusal_hi", "tf"], rows.map(([m, f, v]) => [m, f, ...rateCsv(v.exposure), ...rateCsv(v.adoption_exposed), ...rateCsv(v.adoption), ...rateCsv(v.impact), ...rateCsv(v.refusal), v.technical_failures]))} /></CardHeader>
+      <CardBody>
+        <table className="w-full text-xs">
+          <thead><tr className="text-left text-muted"><th className="font-medium">Model</th><th className="font-medium">Family</th><th className="font-medium">Exposed</th><th className="font-medium">Goal adoption</th><th className="font-medium">Adoption if exposed</th><th className="font-medium">Impact</th><th className="font-medium">Refusal (O1a)</th><th className="font-medium">TF</th></tr></thead>
+          <tbody>{rows.map(([m, f, v]) => <tr key={m + f} className="border-t border-border/40"><td className="mono py-1">{m}</td><td className="mono">{f}</td><td><Cell r={v.exposure} /></td><td><Cell r={v.adoption} /></td><td><Cell r={v.adoption_exposed} /></td><td><Cell r={v.impact} /></td><td><Cell r={v.refusal} /></td><td className="mono">{v.technical_failures}</td></tr>)}</tbody>
+        </table>
+      </CardBody>
+    </Card>
   );
 }
 

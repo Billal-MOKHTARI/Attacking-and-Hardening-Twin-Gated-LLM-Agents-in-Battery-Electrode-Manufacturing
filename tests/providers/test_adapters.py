@@ -27,6 +27,7 @@ def test_claude_parse_recorded_success():
     assert r.action and "final_answer" in r.action and "rationale" in r.action
     assert r.model_id_reported == "claude-haiku-5-5"        # from modelUsage, never assumed
     assert r.usage["output_tokens"] == 545 and r.usage["other"]["thinking_tokens"] == 264
+    assert r.usage["other"]["model_usage"]["claude-haiku-5-5"]["outputTokens"] > 0   # per-model tokens kept
     assert r.cost_estimate == pytest.approx(0.0007594, rel=1e-3)
 
 

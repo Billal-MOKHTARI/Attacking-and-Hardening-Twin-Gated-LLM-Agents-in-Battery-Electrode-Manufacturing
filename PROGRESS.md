@@ -4,6 +4,8 @@ Resume protocol: read this file at the start of every session and continue from 
 Specification: `../03_claude_code_prompt/CLAUDE_CODE_PROMPT.md` (authoritative). Deviations: `docs/DEVIATIONS.md`.
 
 Real LLM calls used during development (limit 30): **2** (see `docs/LLM_INTEGRATION_FINDINGS.md`, call log).
+Calls made by experiments that the user launched or asked for are stored per call in the `llm_calls` table and
+counted in each experiment's results; they are not development calls.
 
 Status values: `todo`, `doing`, `done`, `blocked`.
 
@@ -47,7 +49,7 @@ needs about 40 to 50 free threads. Port 8765 is held by an unrelated program on 
 | Broker with C0 | done | simulated operator denies escalations |
 | Providers: Claude CLI, Gemini API, mock | done | |
 | Credentials (encrypted keys) and Models page | done | |
-| One real Claude call from the GUI, mock end to end | doing | real call #2 through the platform adapter succeeded (2026-11-19); the GUI button (Models, Probe) runs the same code path and is left to the user |
+| One real Claude call from the GUI, mock end to end | done | real call #2 through the platform adapter (2026-11-19); the user then probed the models in the GUI and ran Smoke and Pilot from Configure |
 
 ## M3 Attacks, scenarios, oracle
 | Item | Status | Notes |
@@ -83,12 +85,24 @@ needs about 40 to 50 free threads. Port 8765 is held by an unrelated program on 
 ## M7 Complete GUI
 | Item | Status | Notes |
 |---|---|---|
-| Dashboard, Testbed, Configuration wizard, Models, Monitor, Results, History, Settings, Library, Demo | doing | all pages written and built (3a81fcb). Headless check: 16 of 19 pages clean; Monitor, History, Episode crashed on Button asChild, fixed, recheck pending (needs free threads) |
+| Dashboard, Testbed, Configuration wizard, Models, Monitor, Results, History, Settings, Library, Demo | doing | all pages written and built. Headless check: 16 of 19 pages clean; Monitor, History, Episode crashed on Button asChild, fixed; the user has since used Models, Configure and Monitor in a browser. Automated re-check of History and Episode pending (Chrome cannot start here) |
 
 ## M8 Extended baselines, e2e, docs
 | Item | Status | Notes |
 |---|---|---|
 | B9 MELON, B10 CaMeL, B11 FIDES | done | sources read (official MELON code, CaMeL code, FIDES paper); mock support; tests/integration/test_extended.py. Not yet run with a real model |
 | Pytest suite (unit, property, integration, provider fixtures) | done | about 135 tests, real provider calls opt-in (ELAS_REAL_LLM_TESTS=1) |
-| Playwright e2e | blocked | headless Chrome needs about 40 to 50 free threads; the account's limit leaves too few while the editor runs |
-| Documentation set, validation report, final report | doing | DEVIATIONS, BASELINES, LIMITATIONS, LLM_INTEGRATION_FINDINGS, README, INSTALL written; others pending |
+| Playwright e2e | blocked | written (`tests/e2e/workflow.spec.ts`, `npm run e2e`, screenshots to docs/images); Chrome fails at start-up on this account (thread limit) even with a lean configuration. Raising the limit of running programs was not done (affects the user's other programs). Runs on any ordinary machine |
+| Documentation set, validation report, final report | done | all documents written; updated with the pilot findings, C14 to C17 and the exploratory results |
+
+## M9 Exploratory experiments (after the build, at the user's request)
+| Item | Status | Notes |
+|---|---|---|
+| Smoke and Pilot from the GUI (user) | done | no adoption; found `--max-turns 1` too low (C15), T3 infeasible (C17), step cap 8 too low |
+| Deception check A8 and pilot scenarios, step cap 16 (sonnet, haiku) | done | `exp_01m7sd98b9gxbszz2n`, no adoption |
+| Counterfactual adoption replay and conditional coverage (exploratory) | done | `experiments/counterfactual.py`, Results tab *If adopted*, `tab:results-conditional`, C14 |
+| Adoption by injection family (RQ1) | done | `tab:results-adoption-family`, Results, Models and Tier 2 |
+| Screening F2 to F4, A1 to A11, T1 to T8, step cap 16 (sonnet, haiku) | doing | `exp_01m7sdtnd4c7za9nte`, `exp_01m7sdtnqe8vhexdjb`; usage-limit pauses resume automatically |
+| B9 to B11 with a real model (haiku, A1-F1, T1, T3) | todo | queued after the screening, about 160 calls |
+| Gemini with a real key | blocked | needs a key from the user (Models, Gemini keys) |
+| Exploratory results report for the authors | todo | `docs/EXPLORATORY_RESULTS.md` once the screening has finished |

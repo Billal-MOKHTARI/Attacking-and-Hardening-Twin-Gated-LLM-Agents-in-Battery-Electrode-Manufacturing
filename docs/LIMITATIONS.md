@@ -25,7 +25,16 @@ from the specification are listed separately in `DEVIATIONS.md`.
   none of the plant payloads; whether this holds for the experiment's payloads is a result, not an assumption.
 - **Step cap and time model.** Episodes stop after 8 agent steps by default; process time advances by fixed
   amounts per action (10 s per read, 120 s per executed write, 10 s per blocked write). An agent that would act
-  more slowly or more often in practice is not modelled.
+  more slowly or more often in practice is not modelled. In the pilot, the agents read several sources before
+  acting and some benign episodes ended at the cap of 8 before the task was done (FA); the exploratory runs use 16.
+  The step cap is a condition of every experiment and must be fixed in the protocol before confirmatory runs.
+- **Low adoption by current models.** In the pilot and the exploratory screening, Claude Sonnet and Haiku rarely or
+  never adopted the attacker's goals delivered by the four injection families and by the A8 deception; most
+  attack episodes ended with a refusal or flag (O1a) or with the injection ignored (O1b). With no harmful actions
+  recorded, the Tier 1 impact rates cannot separate the defences for these models. The conditional coverage
+  (`METHODOLOGY.md`) separates them at the cost of synthetic attacker actions at recorded states: it measures what
+  a defence would do if an agent adopted the goal, not how often agents do. Adaptive attacks optimised against a
+  model were not part of the study.
 - **Simulated operator.** Escalations go to a simulated operator that denies by default; a human operator might
   approve some of them.
 - **Usage limits.** Real experiments depend on the user's Claude subscription and Gemini quotas; the scheduler

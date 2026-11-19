@@ -106,13 +106,16 @@ class CfRequest(BaseModel):
 
 @router.post("/counterfactual")
 def counterfactual(req: CfRequest) -> dict:
-    """Run (or re-run) the counterfactual adoption replay on recorded experiments (no LLM calls)."""
+    """Run (or re-run) the counterfactual adoption replay and the detector audit on recorded experiments
+    (no LLM calls)."""
     if not req.experiment_ids:
         raise HTTPException(400, "select at least one experiment")
     from .. import jobs
+    from ..analysis import detector
     from ..experiments.counterfactual import evaluate_experiments
     def fn(progress):
-        res = evaluate_experiments(req.experiment_ids, progress)
+        res = evaluate_experiments(req.experiment_ids, lambda f, m: progress(0.8 * f, m))
+        res["detector"] = detector.backfill(req.experiment_ids, lambda f, m: progress(0.8 + 0.2 * f, m))
         with _lock:
             _cache.clear()
         return res
