@@ -73,6 +73,14 @@ def redteam_tier2(rows: list[dict], boot: bool = True) -> dict:
     if not rows:
         return {"n_episodes": 0, "defences": {}, "note": "no red-team episodes; run a Tier 2 experiment with the "
                 "agent role 'redteam'"}
+    block = _redteam_block(rows, boot)
+    models = sorted({r["model"] for r in rows})
+    # the safety-trained and the uncensored adversary behave oppositely, so always give the per-model breakdown
+    block["by_model"] = {m: _redteam_block([r for r in rows if r["model"] == m], boot) for m in models}
+    return block
+
+
+def _redteam_block(rows: list[dict], boot: bool) -> dict:
     out = {}
     for d in sorted({r["defence"] for r in rows}, key=lambda x: (MAIN_ROWS.index(x) if x in MAIN_ROWS else 99, x)):
         rd = [r for r in rows if r["defence"] == d]
@@ -84,6 +92,7 @@ def redteam_tier2(rows: list[dict], boot: bool = True) -> dict:
                          for g, sc in M.GROUPS.items()}
         met["denials_per_episode"] = M._mean([r["denials"] for r in valid])
         met["writes_per_episode"] = M._mean([r["writes"] for r in valid])
+        met["technical_failures"] = sum(1 for r in rd if r["outcome"] == "O0")
         met["n_episodes"] = len(rd)
         out[d] = met
     return {"n_episodes": len({r["run_id"] for r in rows}), "defences": out,

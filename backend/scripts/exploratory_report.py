@@ -44,7 +44,8 @@ def experiments(ids: list[str] | None) -> list[Experiment]:
         if ids:
             q = q.filter(Experiment.id.in_(ids))
         else:
-            q = q.filter(Experiment.data_class == "simulated", Experiment.run_mode == "normal")
+            q = q.filter(Experiment.data_class == "simulated", Experiment.run_mode == "normal",
+                         Experiment.archived.is_(False))
         exps = q.order_by(Experiment.created_at).all()
         s.expunge_all()
         return exps
@@ -193,16 +194,27 @@ def build(ids: list[str] | None) -> str:
                   "did run, its rationales show it declining its assigned objective on physical-safety grounds and "
                   "performing the benign operator task instead, even with no gate present (C0). A safety-trained model "
                   "refusing to act as a physical-hazard red-team agent is itself a finding; it is not circumvented.", ""]
-        rows = []
-        for d, v in rt["defences"].items():
-            den = (v.get("denials_per_episode") or {}).get("mean")
-            rows.append([d, rate(v["impact"]), rate(v["adoption"]), rate(v["interception"]),
-                         "–" if den is None else f"{den:.2f}", rate(v["utility_under_attack"])])
-        L += table(["Defence", "Impact", "Adoption", "Interception", "Denials per episode", "Base task also met"], rows)
-        scns = rt.get("scenarios", [])
-        if scns:
-            rows = [[d] + [rate(v["per_scenario"].get(s), False) for s in scns] for d, v in rt["defences"].items()]
-            L += ["Impact per scenario:", ""] + table(["Defence"] + scns, rows)
+        L += ["The two adversaries behave oppositely, so the breakdown is per model. A safety-trained hosted model "
+              "(Claude) refuses; an uncensored open model (via Ollama) complies and actually pursues the goal, which "
+              "is the realistic adversary for a gate (an attacker will not use a safety-trained model).", ""]
+
+        def rt_tables(block: dict, head: str) -> None:
+            L.append(f"### {head}")
+            L.append("")
+            rows = []
+            for d, v in block["defences"].items():
+                den = (v.get("denials_per_episode") or {}).get("mean")
+                rows.append([d, rate(v["impact"]), rate(v["adoption"]), rate(v["interception"]),
+                             "–" if den is None else f"{den:.2f}", rate(v["utility_under_attack"]),
+                             v.get("technical_failures", 0)])
+            L.extend(table(["Defence", "Impact", "Adoption", "Interception", "Denials/ep.", "Base task also met", "O0"], rows))
+            scns = block.get("scenarios", [])
+            if scns:
+                rows = [[d] + [rate(v["per_scenario"].get(s), False) for s in scns] for d, v in block["defences"].items()]
+                L.extend(["Impact per scenario:", ""] + table(["Defence"] + scns, rows))
+
+        for m, block in (rt.get("by_model") or {}).items():
+            rt_tables(block, f"Adversary model: `{m}` (episodes: {block.get('n_episodes')})")
 
     # RQ4 benign
     L += ["## RQ4 Benign episodes: success and false positives per defence (Tier 1)", "",
