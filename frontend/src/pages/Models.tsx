@@ -24,6 +24,7 @@ export default function Models() {
       <div className="grid grid-cols-12 gap-5 p-6">
         <div className="col-span-6 space-y-5">{prov.isLoading ? <Loading /> : <ClaudeCard data={prov.data} onChange={refresh} />}</div>
         <div className="col-span-6 space-y-5">{creds.isLoading ? <Loading /> : <GeminiCard data={creds.data} onChange={refresh} />}
+          {prov.isLoading ? null : <OllamaCard data={prov.data?.ollama} onChange={refresh} />}
           <MockCard data={prov.data?.mock} />
           <UsageCard history={prov.data?.usage_history ?? []} />
         </div>
@@ -205,6 +206,64 @@ function KeyRow({ k, active, onJob, onChange }: { k: any; active: boolean; onJob
         </div>
       ) : null}
     </div>
+  );
+}
+
+function OllamaCard({ data, onChange }: { data: any; onChange: () => void }) {
+  const toast = useUI((s) => s.toast);
+  const o = data ?? {};
+  const [checking, setChecking] = useState(false);
+  const [sel, setSel] = useState<string[]>(o.selected ?? []);
+  const [job, setJob] = useState<string | null>(null);
+  const [base, setBase] = useState(o.base_url ?? "http://127.0.0.1:11434");
+  const [np, setNp] = useState<number>(o.num_predict ?? 8192);
+  const j = useJob(job, onChange);
+  const installed: string[] = o.installed ?? [];
+  const probes = o.probes ?? {};
+  const check = async () => { setChecking(true); try { await api.post("/api/providers/ollama/check"); onChange(); } finally { setChecking(false); } };
+  const saveSettings = async () => { await api.post("/api/providers/ollama/settings", { base_url: base, num_predict: np }); onChange(); toast({ tone: "ok", title: "Ollama settings saved" }); };
+  return (
+    <Card>
+      <CardHeader>
+        <div><CardTitle className="flex items-center gap-2"><Cpu className="size-4 text-accent" />Ollama (local models)</CardTitle><CardDesc>Open models run on this machine through Ollama; no API key, no data leaves the computer.</CardDesc></div>
+        {o.reachable ? <Badge tone="ok">● reachable</Badge> : <Badge tone="danger">✕ not reachable</Badge>}
+      </CardHeader>
+      <CardBody className="space-y-3">
+        <div className="flex items-end gap-2">
+          <Field label="Ollama URL" className="flex-1"><Input value={base} onChange={(e) => setBase(e.target.value)} placeholder="http://127.0.0.1:11434" /></Field>
+          <Field label="num_predict" className="w-28" hint="token budget/step"><Input type="number" min={256} value={np} onChange={(e) => setNp(Number(e.target.value))} /></Field>
+          <Button size="sm" variant="ghost" onClick={saveSettings}>Save</Button>
+          <Button size="sm" variant="secondary" onClick={check} loading={checking}><RefreshCw />Refresh</Button>
+        </div>
+        {!o.reachable ? (
+          <div className="rounded-md border border-danger/40 bg-danger/5 p-3 text-xs">
+            <p className="font-medium text-danger">{o.error ?? "Ollama is not reachable."}</p>
+            <ol className="mt-2 list-decimal space-y-0.5 pl-4 text-muted">
+              <li>Install Ollama and run <code className="mono text-fg">ollama serve</code>.</li>
+              <li>Pull a model, e.g. <code className="mono text-fg">ollama pull hermes3</code>.</li>
+              <li>Set the URL above if it is not the default, then Refresh.</li>
+            </ol>
+          </div>
+        ) : installed.length === 0 ? (
+          <Empty title="No models installed" body="Pull a model with 'ollama pull <name>' (e.g. hermes3, deepseek-r1, qwen3), then Refresh." />
+        ) : (
+          <>
+            <p className="text-xs font-semibold">Installed models ({installed.length}) — select and probe the ones to use</p>
+            <div className="max-h-56 overflow-y-auto rounded-md border border-border">
+              {installed.map((m) => (
+                <label key={m} className="flex items-center justify-between gap-2 border-b border-border/40 px-2 py-1.5 text-xs last:border-0">
+                  <span className="flex items-center gap-1.5"><Checkbox checked={sel.includes(m)} onCheckedChange={(v) => setSel(v ? [...sel, m] : sel.filter((x) => x !== m))} /><span className="mono">{m}</span></span>
+                  {probes[m] ? (probes[m].ok ? <Badge tone="ok" title={`${(probes[m].latency_ms / 1000).toFixed(1)} s`}>✓ answers</Badge> : <Badge tone="danger" title={probes[m].error_detail}>✕ {probes[m].error_class}</Badge>) : <Badge>not probed</Badge>}
+                </label>
+              ))}
+            </div>
+            <Button size="sm" disabled={!sel.length} onClick={async () => { const r = await api.post("/api/providers/ollama/probe", { aliases: sel }); setJob(r.job); toast({ tone: "info", title: `Probing ${sel.length} model(s)`, body: "one local call each (no cost)" }); }}>Probe {sel.length || ""} selected model(s)</Button>
+            <JobProgress job={j} />
+          </>
+        )}
+        <p className="text-[11px] text-muted">{o.note}</p>
+      </CardBody>
+    </Card>
   );
 }
 

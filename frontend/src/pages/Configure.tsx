@@ -23,7 +23,7 @@ const EXTENDED = ["B9", "B10", "B11"];
 
 const SpecSchema = z.object({
   name: z.string().min(1, "name the experiment"),
-  models: z.array(z.object({ provider: z.enum(["claude", "gemini", "mock"]), model: z.string().min(1) })).min(1, "select at least one model"),
+  models: z.array(z.object({ provider: z.enum(["claude", "gemini", "mock", "ollama"]), model: z.string().min(1) })).min(1, "select at least one model"),
   scenarios: z.array(z.string()).min(1, "select at least one scenario or task").optional(),
   instances: z.array(z.any()).optional(),
   injection_families: z.array(z.string()).min(1, "select at least one injection family"),
@@ -77,6 +77,7 @@ export default function Configure() {
 
   const verifiedClaude = Object.entries(prov.data?.claude?.probes ?? {}).filter(([, p]: any) => p.ok).map(([a]) => a);
   const verifiedGemini = (creds.data?.keys ?? []).flatMap((k: any) => (k.models ?? []).filter((m: any) => m.probe?.ok).map((m: any) => ({ key: k.id, model: m.name })));
+  const verifiedOllama = Object.entries(prov.data?.ollama?.probes ?? {}).filter(([, p]: any) => p.ok).map(([m]) => m).filter((m) => (prov.data?.ollama?.installed ?? []).includes(m));
   const approved = new Set((templates.data ?? []).filter((t: any) => t.approved_by_author).map((t: any) => t.id));
 
   const applyPreset = (k: string) => {
@@ -159,6 +160,20 @@ export default function Configure() {
                               <Checkbox checked={on} onCheckedChange={(v) => set({ models: v ? [...spec.models, { provider: "gemini", model: g.model }] : spec.models.filter((m: any) => !(m.provider === "gemini" && m.model === g.model)),
                                 budget: { ...spec.budget, gemini_key_id: v ? g.key : spec.budget.gemini_key_id } })} />
                               <span className="mono">{g.model}</span></label>;
+                          })}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="mb-2 text-sm font-semibold">Ollama (local models)</p>
+                      {!prov.data?.ollama?.reachable ? <p className="text-xs text-muted">Ollama is not reachable. Start it and pull a model, then probe in Models.</p>
+                        : verifiedOllama.length === 0 ? <p className="text-xs text-muted">No probed Ollama model. Select and probe models in Models first.</p> : (
+                        <div className="flex flex-wrap gap-3">
+                          {verifiedOllama.map((m: string) => {
+                            const on = spec.models.some((x: any) => x.provider === "ollama" && x.model === m);
+                            return <label key={m} className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-sm">
+                              <Checkbox checked={on} onCheckedChange={(v) => set({ models: v ? [...spec.models, { provider: "ollama", model: m }] : spec.models.filter((x: any) => !(x.provider === "ollama" && x.model === m)) })} />
+                              <span className="mono">{m}</span></label>;
                           })}
                         </div>
                       )}

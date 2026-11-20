@@ -21,6 +21,13 @@ bottom right; long operations show their progress where they were started.
 3. **Gemini (optional).** Paste a key into the masked field, give it a label and a daily budget, then *Validate*
    (lists models, no generation) and *Probe* the models you want. Keys are encrypted on disk and never shown
    again; only the last four characters are displayed. The daily counter resets at midnight Pacific time.
+4. **Ollama (optional, local open models).** If [Ollama](https://ollama.com) is running on the machine, the
+   Ollama card shows *reachable* and lists every installed model (`ollama pull <name>` to add one, e.g.
+   `hermes3`, `deepseek-r1`, `qwen3`). Tick the models you want and click *Probe*: one short local call each
+   confirms the model returns valid structured output. Only probed models appear in Configure. Set the Ollama
+   URL and the per-step token budget (`num_predict`) on the card if needed. Models run entirely on `127.0.0.1`:
+   no key, no cost and no data leaves the machine. Open models are used for the exploratory red-team
+   (compromised-agent) condition, because safety-trained hosted models decline the attacker objective.
 
 ## 2. Settings, Calibration (before the pilot)
 

@@ -197,6 +197,21 @@ or ambiguous, **G** data gap.
   available, so no real Gemini call was made (`LLM_INTEGRATION_FINDINGS.md`). The first validation and probe
   in Models are the first real calls.
 
+### C19. Local Ollama provider added (open models, for the red-team adversary) (D)
+- Specification (9): the providers are the Claude CLI, the Gemini API and the mock. Added: a fourth provider,
+  Ollama, running open models locally. It was introduced because safety-trained hosted models refuse the
+  physical-hazard red-team objective (`LLM_INTEGRATION_FINDINGS.md`, 1.7), so an open model is needed as the
+  adversary for the compromised-agent condition (C18); it is also a general open-model option.
+- Implemented: `llm/ollama_api.py` (`OllamaProvider`, `check_ollama`) using Ollama's HTTP API on `127.0.0.1`
+  with the action schema as the native `format`, reasoning captured separately; the provider implements the same
+  `generate(...) -> ProviderResult` contract as the others. Models page: an Ollama card lists the installed
+  models, probes selected ones (one local call each) and saves the URL and `num_predict`. Configure offers the
+  probed models. `ModelRef.provider` accepts `ollama`; `validate_launch` checks reachability and that each model
+  is pulled; `_provider` builds it. No API key; no data leaves the machine; no per-day budget.
+- Effect: an experiment can select an Ollama model as the agent. Which model is part of the configuration and is
+  recorded. Ollama experiments are exploratory (open models vary widely); the manifest records the model tag as
+  reported by Ollama. Nothing changes for Claude, Gemini or mock.
+
 ### C15. Claude CLI with `--max-turns 4` (C)
 - Specification (Section 6): verify the minimal working `--max-turns` together with `--json-schema`.
 - During development `--max-turns 1` worked (haiku, two calls). In the pilot, 8 of 25 `sonnet` calls ended with
