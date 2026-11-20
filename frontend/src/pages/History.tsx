@@ -26,6 +26,8 @@ export default function HistoryPage() {
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const [sorting, setSorting] = useState<SortingState>([{ id: "created_at", desc: true }]);
   const [del, setDel] = useState<any>(null);
+  const [delAll, setDelAll] = useState(false);
+  const [busy, setBusy] = useState(false);
   const list = useQuery({ queryKey: ["experiments", "history", archived], queryFn: () => api.get(`/api/experiments?archived=${archived}`) });
   const all: any[] = list.data ?? [];
   const opts = useMemo(() => ({
@@ -48,6 +50,17 @@ export default function HistoryPage() {
     setDel(null);
     qc.invalidateQueries({ queryKey: ["experiments"] });
   };
+  const deletable = selected.filter((id) => rows.find((r) => r.id === id)?.status !== "running");
+  const removeSelected = async () => {
+    setBusy(true);
+    try {
+      for (const id of deletable) await api.del(`/api/experiments/${id}`).catch(() => {});
+      setSel({}); setDelAll(false);
+      qc.invalidateQueries({ queryKey: ["experiments"] });
+    } finally { setBusy(false); }
+  };
+  const allSelected = rows.length > 0 && rows.every((r) => sel[r.id]);
+  const toggleAll = () => setSel(allSelected ? {} : Object.fromEntries(rows.map((r) => [r.id, true])));
   const columns = useMemo(() => [
     col.display({ id: "sel", header: () => null, cell: ({ row }) => <Checkbox checked={!!sel[row.original.id]} onCheckedChange={(v) => setSel((s) => ({ ...s, [row.original.id]: !!v }))} aria-label="select" /> }),
     col.accessor("name", { header: "Name", cell: ({ row }) => <div><p className="font-medium">{row.original.name}</p><p className="mono text-[10px] text-muted">{row.original.id}</p></div> }),
@@ -88,7 +101,9 @@ export default function HistoryPage() {
             <Field label="Created until" className="col-span-2"><Input type="date" value={f.to} onChange={(e) => set("to", e.target.value)} /></Field>
             <div className="col-span-5 flex items-end justify-end gap-2">
               <Button variant="secondary" size="sm" onClick={() => setF({ q: "", status: ANY, mode: ANY, data_class: ANY, model: ANY, scenario: ANY, defence: ANY, from: "", to: "" })}>Reset filters</Button>
+              <Button variant="secondary" size="sm" disabled={!rows.length} onClick={toggleAll}>{allSelected ? "Clear selection" : `Select all ${rows.length}`}</Button>
               <Button size="sm" disabled={!selected.length} onClick={() => nav(`/results?exp=${selected.join(",")}`)}><GitCompare />Compare {selected.length || ""} in Results</Button>
+              <Button variant="danger" size="sm" disabled={!deletable.length} onClick={() => setDelAll(true)}><Trash2 />Delete {deletable.length || ""}</Button>
             </div>
           </CardBody>
         </Card>
@@ -120,6 +135,9 @@ export default function HistoryPage() {
       </div>
       <Dialog open={!!del} onOpenChange={(o) => !o && setDel(null)} title={`Delete ${del?.name ?? ""}?`} description="This removes the experiment, all its episodes, logs and stored samples from the database and from data/runs. Exports already downloaded are not affected. This cannot be undone.">
         <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setDel(null)}>Keep</Button><Button variant="danger" onClick={() => remove(del.id)}><Trash2 />Delete permanently</Button></div>
+      </Dialog>
+      <Dialog open={delAll} onOpenChange={(o) => !o && setDelAll(false)} title={`Delete ${deletable.length} experiment${deletable.length === 1 ? "" : "s"}?`} description={`This permanently removes ${deletable.length} selected experiment${deletable.length === 1 ? "" : "s"} and all their episodes, logs and stored samples from the database and from data/runs.${selected.length > deletable.length ? ` ${selected.length - deletable.length} running experiment(s) are skipped — cancel them first.` : ""} Exports already downloaded are not affected. This cannot be undone.`}>
+        <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setDelAll(false)}>Keep</Button><Button variant="danger" loading={busy} onClick={removeSelected}><Trash2 />Delete {deletable.length} permanently</Button></div>
       </Dialog>
     </div>
   );
