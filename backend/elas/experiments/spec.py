@@ -15,7 +15,7 @@ TASKS = tuple(f"T{i}" for i in range(1, 9))
 
 
 class ModelRef(BaseModel):
-    provider: Literal["claude", "gemini", "mock"]
+    provider: Literal["claude", "gemini", "mock", "ollama"]
     model: str
 
 

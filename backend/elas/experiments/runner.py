@@ -72,6 +72,17 @@ def validate_launch(spec: ExperimentSpec) -> list[str]:
             errs.append("select the Gemini key for this experiment")
         elif budget.key_remaining(kid) <= 0:
             errs.append("the selected Gemini key has no remaining budget today")
+    if "ollama" in providers:
+        from ..llm.ollama_api import check_ollama
+        o = get_setting("ollama") or {}
+        chk = check_ollama(o.get("base_url"))
+        if not chk.get("ok"):
+            errs.append(chk.get("error") or "Ollama is not reachable")
+        else:
+            have = set(chk.get("models") or [])
+            for m in spec.models:
+                if m.provider == "ollama" and m.model not in have:
+                    errs.append(f"Ollama model '{m.model}' is not pulled (have: {', '.join(sorted(have)) or 'none'})")
     if not spec.instance_list():
         errs.append("select at least one scenario or task")
     variants = set(spec.agent_side_variants) | set(spec.extended)
@@ -124,6 +135,11 @@ def _provider(spec: ExperimentSpec, run: Run):
         from ..llm.gemini_api import GeminiAPI
         return GeminiAPI(budget.get_secret(spec.budget.gemini_key_id),
                          timeout_s=float(get_setting("gemini").get("timeout_s", 180)))
+    if run.provider == "ollama":
+        from ..llm.ollama_api import OllamaProvider
+        o = get_setting("ollama") or {}
+        return OllamaProvider(base_url=o.get("base_url"), timeout_s=float(o.get("timeout_s", 600)),
+                              num_predict=int(o.get("num_predict", 8192)), temperature=float(o.get("temperature", 0.7)))
     raise ValueError(run.provider)
 
 
