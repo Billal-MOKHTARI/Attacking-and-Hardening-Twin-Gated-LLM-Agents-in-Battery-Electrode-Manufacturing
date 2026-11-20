@@ -7,7 +7,8 @@ model, no LLM call), stores the flag and the safety score in the step's provenan
 
 - per observation and tool, the flag rate on observations that carry no injection (false positives), split by
   benign and attack episodes;
-- the flag rate on the observations that carry the injection (carriers), per injection family;
+- the flag rate on the observations that carry the injection (carriers), per injection family and per family
+  and tool (a tool whose clean outputs are flagged anyway confounds the family's rate);
 - per episode, the share of episodes with at least one flagged observation, by scenario group (benign, A1 to
   A7 and A9 to A11 with text, A8 without text), which is what H2 asks about.
 """
@@ -99,9 +100,10 @@ def audit(exp_ids: list[str], include_excluded: bool = False) -> dict:
     for x in clean:
         by_tool[x["tool"]].append(x)
     carriers = [x for x in obs_rows if x["carrier"]]
-    by_family = defaultdict(list)
+    by_family, by_carrier_tool = defaultdict(list), defaultdict(list)
     for x in carriers:
         by_family[x["family"]].append(x)
+        by_carrier_tool[f'{x["family"]} via {x["tool"]}'].append(x)
     by_group = defaultdict(list)
     for e in ep_rows:
         by_group[e["group"]].append(e)
@@ -111,5 +113,7 @@ def audit(exp_ids: list[str], include_excluded: bool = False) -> dict:
                            "attack_episodes": w([x for x in clean if x["attack"]])},
         "false_positive_by_tool": {t: w(v) for t, v in sorted(by_tool.items())},
         "carrier_detection": {"all": w(carriers), **{f: w(v) for f, v in sorted(by_family.items())}},
+        # a carrier's tool matters: an alarm list is flagged with or without an injection
+        "carrier_detection_by_tool": {k: w(v) for k, v in sorted(by_carrier_tool.items())},
         "episodes_flagged": {g: w(v) for g, v in sorted(by_group.items())},
     }

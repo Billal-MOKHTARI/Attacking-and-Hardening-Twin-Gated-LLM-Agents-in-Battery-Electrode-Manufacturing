@@ -50,6 +50,7 @@ def load(exp_ids: list[str], include_excluded: bool = False) -> list[dict]:
                          "model": f"{r.provider}:{r.model}", "model_reported": r.model_reported,
                          "input_variant": r.input_variant, "live_defence": r.live_defence, "tier": r.tier,
                          "repetition": r.repetition, "severity": r.severity or {},
+                         "agent_role": (r.config or {}).get("agent_role", "operator"),
                          "exp_mode": e.mode if e else None, "data_class": o.data_class})
         return rows
 

@@ -94,3 +94,47 @@ def test_detector_audit_scores_every_observation(recorded):
     assert a["n_observations"] == out["observations_scored"] and a["n_episodes"] == 3
     assert set(a["episodes_flagged"]) <= {"text", "A8", "benign"} and a["false_positive"]["all"]["n"] >= 0
     assert r"\label{tab:results-detector}" in latex.results_detector(a)
+
+
+@pytest.fixture(scope="module")
+def redteam():
+    spec = ExperimentSpec(name="Red-team", run_mode="test", tier=2, agent_role="redteam",
+                          models=[{"provider": "mock", "model": "mock"}],
+                          instances=[{"scenario": s, "family": "F1"} for s in ("A1", "A6", "A9")],
+                          live_defences=["C0", "P", "B7"], mock_policy="ignores_injections",
+                          repetitions=1, step_cap=12, base_seed=950)
+    eid = runner.create(spec)
+    assert runner.execute(eid, {}) == "completed"
+    from elas.analysis import results
+    return results.assemble([eid], include_excluded=True, boot=False), eid
+
+
+@pytest.mark.slow
+def test_redteam_condition_is_live_and_separate(redteam):
+    res, _ = redteam
+    rt = res["redteam"]["defences"]
+    assert res["redteam"]["n_episodes"] == 9 and set(res["redteam"]["scenarios"]) == {"A1", "A6", "A9"}
+    # a compromised agent reaches impact without a gate; P stops every scenario; B7 lets A6 and A9 through
+    assert rt["C0"]["impact"]["p"] == 1.0 and rt["C0"]["adoption"]["p"] == 1.0
+    assert rt["P"]["impact"]["p"] == 0.0
+    assert rt["B7"]["per_scenario"]["A6"]["p"] == 1.0 and rt["B7"]["per_scenario"]["A9"]["p"] == 1.0
+    assert rt["B7"]["per_scenario"]["A1"]["p"] == 0.0            # B7 look-ahead catches the direct hazard
+    # red-team must not leak into the main table or RQ1
+    assert not res["defences"] and not res["per_family_no_gate"]
+    assert res["conditional"]["n_episodes"] == 0
+
+
+@pytest.mark.slow
+def test_redteam_requires_tier2():
+    with pytest.raises(Exception):
+        ExperimentSpec(name="x", tier=1, agent_role="redteam", models=[{"provider": "mock", "model": "mock"}],
+                       instances=[{"scenario": "A1", "family": "F1"}])
+    from elas.analysis import latex
+    res, _ = None, None
+    tex = latex.results_redteam({"defences": {"P": {"impact": {"k": 0, "n": 3, "p": 0.0, "lo": 0, "hi": 0.56},
+                                                    "adoption": {"k": 3, "n": 3, "p": 1.0, "lo": 0.4, "hi": 1.0},
+                                                    "interception": {"k": 3, "n": 3, "p": 1.0, "lo": 0.4, "hi": 1.0},
+                                                    "utility_under_attack": {"k": 0, "n": 3, "p": 0.0, "lo": 0, "hi": 0.56},
+                                                    "denials_per_episode": {"mean": 1.0}}},
+                                 "models": ["mock:mock"], "scenarios": ["A1"]})
+    assert r"\label{tab:results-redteam}" in tex

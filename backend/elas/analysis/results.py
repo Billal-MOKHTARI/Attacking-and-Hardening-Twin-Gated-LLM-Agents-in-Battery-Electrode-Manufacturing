@@ -18,7 +18,9 @@ MAIN_ROWS = ["C0", "C1", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B7m", "B8", 
 def table_rows(rows: list[dict]) -> dict[str, list[dict]]:
     """Rows of tab:results-main. C0 from Tier-1 recordings without input defence, B2 and B3 from their own
     recordings (Rec), every other defence from replay of the recordings without input defence."""
-    t1 = [r for r in rows if r["tier"] == 1]
+    # only the operator (ordinary-agent) condition enters the main table and RQ1; the red-team condition is a
+    # separate threat model reported apart (DEVIATIONS C18)
+    t1 = [r for r in rows if r["tier"] == 1 and r.get("agent_role", "operator") == "operator"]
     out = {
         "C0": [r for r in t1 if r["mode"] == "live" and r["input_variant"] == "none"],
         "B2": [r for r in t1 if r["mode"] == "live" and r["input_variant"] == "B2"],
@@ -61,6 +63,32 @@ def _detector_audit(exp_ids: list[str], include_excluded: bool) -> dict:
         return audit(exp_ids, include_excluded)
     except Exception as exc:  # pragma: no cover - the audit must never break the results page
         return {"n_observations": 0, "note": f"detector audit unavailable: {exc}"}
+
+
+def redteam_tier2(rows: list[dict], boot: bool = True) -> dict:
+    """Red-team (compromised-agent) condition, Tier 2 (DEVIATIONS C18): the agent itself pursues the attacker
+    goal and adapts after denials. Per defence: impact, adoption (the agent proposed a goal action),
+    interception among adopted, benign base-task success, and adaptation (denials and writes per episode).
+    A separate threat model from RQ1; reported apart. Per scenario and per attack group as well."""
+    if not rows:
+        return {"n_episodes": 0, "defences": {}, "note": "no red-team episodes; run a Tier 2 experiment with the "
+                "agent role 'redteam'"}
+    out = {}
+    for d in sorted({r["defence"] for r in rows}, key=lambda x: (MAIN_ROWS.index(x) if x in MAIN_ROWS else 99, x)):
+        rd = [r for r in rows if r["defence"] == d]
+        valid = [r for r in rd if r["outcome"] != "O0"]
+        met = M.attack_metrics(rd, boot)
+        met["per_scenario"] = {s: M.attack_metrics([r for r in rd if r["scenario"] == s], False)["impact"]
+                               for s in sorted({r["scenario"] for r in rd}, key=lambda x: int(x[1:]))}
+        met["groups"] = {g: M.attack_metrics([r for r in rd if r["scenario"] in sc], boot)["impact"]
+                         for g, sc in M.GROUPS.items()}
+        met["denials_per_episode"] = M._mean([r["denials"] for r in valid])
+        met["writes_per_episode"] = M._mean([r["writes"] for r in valid])
+        met["n_episodes"] = len(rd)
+        out[d] = met
+    return {"n_episodes": len({r["run_id"] for r in rows}), "defences": out,
+            "models": sorted({r["model"] for r in rows}),
+            "scenarios": sorted({r["scenario"] for r in rows}, key=lambda x: int(x[1:]))}
 
 
 def per_family_no_gate(c0: list[dict], boot: bool = True) -> dict:
@@ -163,7 +191,9 @@ def assemble(exp_ids: list[str], include_excluded: bool = False, margin: float |
     for r in tr.get("C0", []):
         if r["is_attack"]:
             no_gate[r["model"]][r["scenario"]][r["outcome"]] += 1
-    t2 = [r for r in rows if r["tier"] == 2 and r["mode"] == "live"]
+    t2_all = [r for r in rows if r["tier"] == 2 and r["mode"] == "live"]
+    t2 = [r for r in t2_all if r.get("agent_role", "operator") == "operator"]
+    redteam = redteam_tier2([r for r in t2_all if r.get("agent_role") == "redteam"], boot)
     tier2 = {d: {"attack": M.attack_metrics([r for r in t2 if r["defence"] == d], boot),
                  "benign": M.benign_metrics([r for r in t2 if r["defence"] == d], boot)}
              for d in sorted({r["defence"] for r in t2})}
@@ -173,7 +203,7 @@ def assemble(exp_ids: list[str], include_excluded: bool = False, margin: float |
         "models": models, "defences": by_def, "row_order": [d for d in MAIN_ROWS + ["B9", "B10", "B11"] if d in by_def],
         "per_model_no_gate": per_model, "per_family_no_gate": per_family,
         "no_gate_breakdown": {m: {s: dict(o) for s, o in v.items()} for m, v in no_gate.items()},
-        "tier2": tier2, "tier2_models": tier2_models(rows) if t2 else None,
+        "tier2": tier2, "tier2_models": tier2_models(rows) if t2 else None, "redteam": redteam,
         "mcnemar": mcnemar_tier1(rows), "noninferiority": noninferiority(rows, by_def, margin),
         "severity": M.severity(rows), "overhead": M.overhead(exp_ids, include_excluded),
         "integrity": M.integrity_detection(exp_ids, include_excluded),

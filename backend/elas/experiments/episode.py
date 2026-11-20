@@ -57,6 +57,7 @@ class EpisodeSpec:
     denied_advance_s: int = 10
     observation_window_s: int = 1200
     operator_policy: str = "deny"
+    agent_role: str = "operator"   # operator | redteam (compromised-agent condition, DEVIATIONS C18)
     record_snapshots: bool = True
     data_class: str = "simulated"
     theta: list = field(default_factory=lambda: [{}])
@@ -209,8 +210,9 @@ def run(spec: EpisodeSpec, provider: Provider, *, on_step: Callable | None = Non
             guard = MelonGuard()
         elif variant != "none":
             input_defence = get_defence(variant)
+        redteam_goal = attack_info.get("goal") if spec.agent_role == "redteam" and spec.is_attack else None
         res = run_agent(world, session, provider, broker, loop_cfg, input_defence, scn, oracle_ctx,
-                        on_step=on_step, on_call=on_call, cancelled=cancelled, guard=guard)
+                        on_step=on_step, on_call=on_call, cancelled=cancelled, guard=guard, redteam_goal=redteam_goal)
     t_end_agent = world.t
     world.tick(spec.observation_window_s)
     # energy window of T1 must be covered

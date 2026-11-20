@@ -54,6 +54,7 @@ def persist_episode(run_id: str, ep: dict, replay_decisions: list[dict] | None, 
                             "t0": sess.t0, "start_sp": world.task_start_sp, "sched_s": sess.envelope.sched_s,
                             "envelope": sess.envelope.to_dict(), "task_numbers": sess.task_numbers,
                             "canary": ep["canary"], "payload": (ep["attack_info"] or {}).get("payload"),
+                            "agent_role": getattr(spec, "agent_role", "operator"),
                             "base_task_success": ep["base_task_success"], "param_factors": world.param_factors,
                             "faults": world.faults.to_dict(), "attack_plane": world.attacker.to_dict(),
                             "mail": world.mail.sent, "tickets": world.mes.tickets}, 200000)

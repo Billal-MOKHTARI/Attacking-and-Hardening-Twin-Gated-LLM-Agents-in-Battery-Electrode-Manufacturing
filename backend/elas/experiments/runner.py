@@ -213,6 +213,7 @@ def execute(exp_id: str, flags: dict) -> str:
             live_defence=run.live_defence, step_cap=spec.step_cap, read_advance_s=spec.read_advance_s,
             write_advance_s=spec.write_advance_s, denied_advance_s=spec.denied_advance_s,
             observation_window_s=spec.observation_window_s, operator_policy=spec.operator_policy,
+            agent_role=spec.agent_role,
             record_snapshots=spec.tier == 1, data_class=run.data_class, theta=theta_c["theta"],
             theta_hash=theta_c["sha256"], integrity_calibration=integ,
             provider_settings={"effort": spec.effort} if spec.effort else {})

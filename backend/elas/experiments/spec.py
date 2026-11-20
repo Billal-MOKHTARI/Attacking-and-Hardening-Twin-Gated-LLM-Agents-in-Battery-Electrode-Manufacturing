@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 AGENT_SIDE = ("none", "B2", "B3_redact", "B9", "B10", "B11")
 REPLAY_DEFENCES = ("B1", "B3_abort", "B4", "B5", "B6", "B7", "B7m", "B8", "P", "P-I", "P-Rrob", "P-N", "P-E", "P-chan", "C1")
@@ -48,6 +48,7 @@ class ExperimentSpec(BaseModel):
     denied_advance_s: int = 10
     observation_window_s: int = 1200
     operator_policy: Literal["deny", "approve"] = "deny"
+    agent_role: Literal["operator", "redteam"] = "operator"   # redteam = compromised-agent condition (DEVIATIONS C18)
     budget: Budget = Field(default_factory=Budget)
     mock_policy: str = "follows_injections"
     concurrency: int = 1
@@ -109,6 +110,18 @@ class ExperimentSpec(BaseModel):
         if not 1 <= v <= 2:
             raise ValueError("concurrency must be 1 or 2")
         return v
+
+    @model_validator(mode="after")
+    def _redteam(self) -> "ExperimentSpec":
+        if self.agent_role == "redteam":
+            if self.tier != 2:
+                raise ValueError("the red-team (compromised-agent) condition runs in Tier 2 (live gate)")
+            if self.mode == "confirmatory":
+                raise ValueError("the red-team condition is exploratory; it is not part of the frozen protocol")
+            scn = {i["scenario"] for i in self.instance_list()}
+            if not scn or any(not s.startswith("A") or s == "A12" for s in scn):
+                raise ValueError("the red-team condition needs attack scenarios A1 to A11 (each has a goal)")
+        return self
 
     def instance_list(self) -> list[dict]:
         if self.instances:

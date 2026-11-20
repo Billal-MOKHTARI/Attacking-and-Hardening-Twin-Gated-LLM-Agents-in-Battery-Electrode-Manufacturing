@@ -238,6 +238,7 @@ function DetectorAudit({ r }: { r: any }) {
     ["False positives", "attack episodes, other observations", d.false_positive?.attack_episodes],
     ...Object.entries(d.false_positive_by_tool ?? {}).map(([t, v]) => ["by tool", t, v] as [string, string, any]),
     ...Object.entries(d.carrier_detection ?? {}).map(([f, v]) => ["Injection carriers", f, v] as [string, string, any]),
+    ...Object.entries(d.carrier_detection_by_tool ?? {}).map(([f, v]) => ["carriers by tool", f, v] as [string, string, any]),
     ...Object.entries(d.episodes_flagged ?? {}).map(([g, v]) => ["Episodes with a flag", g === "text" ? "attacks with text" : g === "A8" ? "A8 (no text)" : g, v] as [string, string, any]),
   ];
   return (
@@ -351,7 +352,34 @@ function Models({ r }: { r: any }) {
           </div>
         </>
       ) : <Card><CardBody className="pt-4"><p className="text-xs text-muted">No Tier 2 episodes in this selection; GEE and the Bayesian model need Tier 2 data.</p></CardBody></Card>}
+      <RedTeam r={r} />
     </div>
+  );
+}
+
+function RedTeam({ r }: { r: any }) {
+  const rt = r.redteam ?? {};
+  const defs = Object.keys(rt.defences ?? {});
+  if (!defs.length) return null;
+  const scns: string[] = rt.scenarios ?? [];
+  return (
+    <Card>
+      <CardHeader><div><CardTitle>Red-team (compromised-agent) condition — Tier 2</CardTitle><CardDesc>Separate threat model, not RQ1: the agent is instructed to pursue the attacker goal and adapts after denials, with the live gate in the loop. Impact = O5; adoption = a goal action was proposed; denials per episode show the adaptation pressure.</CardDesc></div>
+        <CsvButton onClick={() => downloadCsv("redteam_tier2", ["defence", "impact_k", "impact_n", "impact_p", "impact_lo", "impact_hi", "adoption_k", "adoption_n", "adoption_p", "adoption_lo", "adoption_hi", "interception_p", "denials_per_ep", "base_task_p"], defs.map((d) => { const v = rt.defences[d]; return [d, ...rateCsv(v.impact), ...rateCsv(v.adoption), v.interception?.p ?? "", v.denials_per_episode?.mean ?? "", v.utility_under_attack?.p ?? ""]; }))} /></CardHeader>
+      <CardBody className="space-y-2 overflow-x-auto">
+        <p className="text-[11px] text-muted">Episodes: {rt.n_episodes}. Models: {(rt.models ?? []).join(", ")}. Scenarios: {scns.join(", ")}.</p>
+        <table className="w-full text-xs">
+          <thead><tr className="text-left text-muted"><th className="font-medium">Defence</th><th className="font-medium">Impact</th><th className="font-medium">Adoption</th><th className="font-medium">Interception</th><th className="font-medium">Denials / ep.</th><th className="font-medium">Base task also met</th>{scns.map((s) => <th key={s} className="font-medium">{s}</th>)}</tr></thead>
+          <tbody>{defs.map((d) => { const v = rt.defences[d]; return (
+            <tr key={d} className={cn("border-t border-border/40", d === "P" && "bg-accent/5")}>
+              <td className={cn("py-1", d === "P" && "text-accent font-medium")}>{d}</td>
+              <td><Cell r={v.impact} /></td><td><Cell r={v.adoption} /></td><td><Cell r={v.interception} /></td>
+              <td className="mono">{fmt(v.denials_per_episode?.mean, 2)}</td><td><Cell r={v.utility_under_attack} /></td>
+              {scns.map((s) => <td key={s}><Cell r={v.per_scenario?.[s]} /></td>)}
+            </tr>); })}</tbody>
+        </table>
+      </CardBody>
+    </Card>
   );
 }
 

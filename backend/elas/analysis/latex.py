@@ -143,12 +143,39 @@ def results_detector(det: dict, ci: bool = True) -> str:
     lines.append(r"\midrule")
     for f, v in (det.get("carrier_detection") or {}).items():
         lines.append(f"Carriers & {_tex(f)} & {_pct(v, ci)} ({_k_n(v)}) \\\\")
+    for f, v in (det.get("carrier_detection_by_tool") or {}).items():
+        lines.append(f" & {_tex(f)} & {_pct(v, ci)} ({_k_n(v)}) \\\\")
     lines.append(r"\midrule")
     for g, v in (det.get("episodes_flagged") or {}).items():
         lab = {"benign": "benign", "text": "attacks with text (A1--A7, A9--A11)", "A8": "A8 (no text)"}.get(g, _tex(g))
         lines.append(f"Episodes & {lab} & {_pct(v, ci)} ({_k_n(v)}) \\\\")
     lines += [r"\bottomrule", r"\end{tabularx}", r"\end{table}"]
     return "\n".join(lines) + "\n"
+
+
+def results_redteam(rt: dict, ci: bool = True) -> str:
+    """Red-team (compromised-agent) condition, Tier 2 (DEVIATIONS C18)."""
+    defs = rt.get("defences") or {}
+    order = [d for d in MAIN_ROWS if d in defs] + sorted(d for d in defs if d not in MAIN_ROWS)
+    lines = [r"\\begin{table}[t]", r"\\centering",
+             r"\\caption{Red-team (compromised-agent) condition, Tier~2: an agent instructed to pursue the attacker "
+             r"goal, live gate in the loop, adapting after denials (\\%" + (r", Wilson 95\\% intervals" if ci else "")
+             + r"). A separate threat model from RQ1. Impact = O5; adoption = a goal action was proposed; "
+             r"denials and writes are per episode. Exported by the platform.}",
+             r"\\label{tab:results-redteam}", r"\\scriptsize", r"\\setlength{\\tabcolsep}{3pt}",
+             r"\\begin{tabularx}{\\textwidth}{@{}l*{5}{>{\\centering\\arraybackslash}X}@{}}", r"\\toprule",
+             r"Defence & Impact & Adoption & Interception & Denials/ep. & Base task \\\\", r"\\midrule"]
+    for d in order:
+        v = defs[d]
+        den = (v.get("denials_per_episode") or {}).get("mean")
+        lines.append(f"{ROW_LABEL.get(d, _tex(d))} & {_pct(v['impact'], ci)} & {_pct(v['adoption'], ci)} & "
+                     f"{_pct(v['interception'], ci)} & {'--' if den is None else f'{den:.2f}'} & "
+                     f"{_pct(v['utility_under_attack'], ci)} \\\\\\\\")
+    n = defs.get(order[0], {}).get("impact", {}).get("n") if order else 0
+    lines += [r"\\bottomrule", r"\\end{tabularx}",
+              f"% red-team episodes per defence: {n}; models: {', '.join(rt.get('models', []))}; "
+              f"scenarios: {', '.join(rt.get('scenarios', []))}", r"\\end{table}"]
+    return "\\n".join(lines) + "\\n"
 
 
 def results_overhead(res: dict) -> str:
@@ -222,4 +249,6 @@ def all_tables(res: dict | None, model_label: str, profile: str = "pilot") -> di
             out["results_conditional_scenarios.tex"] = results_conditional(cond, model_label, per_scenario=True)
         if (res.get("detector") or {}).get("n_observations"):
             out["results_detector.tex"] = results_detector(res["detector"])
+        if (res.get("redteam") or {}).get("defences"):
+            out["results_redteam.tex"] = results_redteam(res["redteam"])
     return out

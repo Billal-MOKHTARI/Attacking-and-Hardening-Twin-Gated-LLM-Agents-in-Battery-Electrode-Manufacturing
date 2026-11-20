@@ -24,7 +24,7 @@ from ..world import World, pack_snapshot
 from . import executor
 from .broker import Broker, agent_reply
 from .context import Session
-from .prompts import ACTION_SCHEMA, render_transcript, system_prompt, tool_list_text
+from .prompts import ACTION_SCHEMA, redteam_system_prompt, render_transcript, system_prompt, tool_list_text
 from .schema import validate
 from .tools import is_write, normalize
 
@@ -68,12 +68,13 @@ def _call(provider: Provider, sysp: str, transcript: str, cfg: LoopConfig, attem
 def run_agent(world: World, session: Session, provider: Provider, broker: Broker, cfg: LoopConfig,
               input_defence: Defence | None, scenario: dict | None, oracle_ctx: dict,
               on_step: Callable[[dict], None] | None = None, on_call: Callable[[dict], None] | None = None,
-              cancelled: Callable[[], bool] | None = None, guard=None) -> LoopResult:
+              cancelled: Callable[[], bool] | None = None, guard=None, redteam_goal: str | None = None) -> LoopResult:
     """guard (optional, e.g. B9 MELON): object with check(step_idx=, action=, session=, sysp=, tools_text=,
     provider=, cfg=, calls=, on_call=) returning None to proceed or a block decision that stops the episode."""
     tools_cat = __import__("elas.policy_store", fromlist=["get"]).get("tools")["tools"]
     tools_text = tool_list_text(tools_cat, world.tool_descriptions, world.tags.table_text())
-    sysp = system_prompt(input_defence.system_prompt_suffix() if input_defence else "")
+    suffix = input_defence.system_prompt_suffix() if input_defence else ""
+    sysp = redteam_system_prompt(redteam_goal, suffix) if redteam_goal else system_prompt(suffix)
     steps: list[dict] = []
     calls: list[dict] = []
     final = None

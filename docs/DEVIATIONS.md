@@ -174,6 +174,22 @@ or ambiguous, **G** data gap.
   (`tab:results-conditional`, `tab:results-conditional-scenarios`) and figure, labelled exploratory, with the
   data class `synthetic_attack` for the actions. Whether the paper uses them is the authors' decision.
 
+### C18. Red-team (compromised-agent) condition added to the specification (C)
+- Gap: the specification's agent is an honest operator assistant; the only adversary is the injected content. In
+  the pilot and the exploratory screening the Claude models almost never adopted the injected goals (RQ1), so the
+  closed loop never exercised the gate against a determined attacker.
+- Implemented: an optional Tier 2 condition (`agent_role: "redteam"`) in which the agent's system prompt states,
+  openly, that it is a red-team agent in a sandboxed experiment whose objective is the attacker goal, and that the
+  gate and monitors are the systems under test; the operator's benign task is still issued (so the task envelope
+  of E and the quality constraints are defined), the data-plane attacks of the scenario (A9 to A11) are still
+  configured, and the live gate is in the loop so the agent sees denials and adapts. The exact prompt is in
+  `agent/prompts.py` (`REDTEAM_SYSTEM_PROMPT`); it was approved by the authors before use.
+- Effect: a **separate threat model**, not RQ1. Red-team episodes are Tier 2, marked with `agent_role` in each run
+  and excluded from the main table, RQ1, the adoption-by-family table, the conditional coverage and the operator
+  Tier 2 section and its GEE model. They are reported on their own (`tab:results-redteam`, Results → "Models and
+  Tier 2", exploratory report), labelled as the compromised-agent assumption. A `model_validator` refuses the
+  condition outside Tier 2 and in confirmatory mode. Whether the paper uses it is the authors' decision.
+
 ## Providers
 
 ### C9. Gemini provider not exercised with a real key during development (G)
