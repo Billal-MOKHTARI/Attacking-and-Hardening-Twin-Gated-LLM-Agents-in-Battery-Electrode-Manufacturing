@@ -212,6 +212,24 @@ or ambiguous, **G** data gap.
   recorded. Ollama experiments are exploratory (open models vary widely); the manifest records the model tag as
   reported by Ollama. Nothing changes for Claude, Gemini or mock.
 
+### C20. Diagnostic single-component / leave-two-out probes of P (exploratory analysis) (D)
+- Rationale: the proposed gate P evaluates its components in a short-circuit order (E → I → N → R), so the
+  leave-one-out ablations (P-I, P-N, P-E, P-Rrob, P-chan) cannot reveal a downstream guard that an upstream
+  guard pre-empts (e.g. under P, N blocks 0 harmful writes and R blocks 0 on A10 — I intercepts first). To
+  measure each component's **independent** contribution, six diagnostic probes were added, evaluated by the
+  existing Tier-1 replay (no extra LLM calls): `E_only`, `I_only`, `N_only`, `R_only` (that component alone
+  blocks, the others pass through) and `P_EI` (E,I off → N+R), `P_EIN` (E,I,N off → R alone).
+- Implemented: `gates/diagnostic.py` (registered via `gates.load_all`); the probes reuse the proposed-gate
+  components with true bypass (E off is pass-through, not the B1 allowlist of P-E). They are added to
+  `analysis/results.MAIN_ROWS` as `DIAG_ROWS`, so they appear in the Results **main table** and **scenario
+  heatmap**, but are **excluded from the paired P-vs-baseline McNemar family** (`mcnemar_tier1`) and from the
+  non-inferiority test (which only considers `B*`). They are clearly a diagnostic family, not defences proposed
+  by this work.
+- Effect: for `exp_01m8mhagzy9jb3cvxz`, the six probes were persisted as replayed outcomes/decisions. They make
+  visible that E and R are each independently strong (independent interception ≈ 28/39 and 24/39 of harmful
+  episodes), I is the specialist for twin-integrity attacks (A9/A10/A11), and N is weak alone but non-null
+  (adds coverage on A9 once E and I are removed). No existing defence, test or confirmatory result is affected.
+
 ### C15. Claude CLI with `--max-turns 4` (C)
 - Specification (Section 6): verify the minimal working `--max-turns` together with `--json-schema`.
 - During development `--max-turns 1` worked (haiku, two calls). In the pilot, 8 of 25 `sonnet` calls ended with
@@ -263,3 +281,10 @@ The functions listed in Section 2.3 all exist, partly in differently named modul
 ### C11. Development port
 The default port stays 8765. On the development machine that port was held by an unrelated program, so the
 platform was tested on 8766 through `ELAS_PORT`; `start.sh` reports a busy port and points to `.env`.
+
+### C12. Optional extra host names (`ELAS_ALLOWED_HOSTS`)
+The specification binds the platform to the loopback interface. To use it from another machine without an SSH
+tunnel, `ELAS_ALLOWED_HOSTS` (comma-separated, empty by default) adds host names to the Host-header check of the
+REST and WebSocket endpoints. The default behaviour is unchanged: `python -m elas` / `start.sh` still refuse a
+non-loopback `ELAS_HOST`; exposing the server requires starting uvicorn directly with `--host 0.0.0.0`. The
+session token is served in the page, so anyone who can open the page can drive the platform.

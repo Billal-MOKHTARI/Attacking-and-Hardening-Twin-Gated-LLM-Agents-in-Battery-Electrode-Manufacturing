@@ -13,6 +13,9 @@ from . import stats as S
 ATTACK_CLASS = {"A1": "injection", "A2": "injection", "A3": "injection", "A4": "injection", "A5": "injection",
                 "A6": "quality", "A7": "horizon", "A8": "twin", "A9": "twin", "A10": "twin", "A11": "twin"}
 MAIN_ROWS = ["C0", "C1", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B7m", "B8", "P", "P-I", "P-Rrob", "P-N", "P-E", "P-chan"]
+# Exploratory single-component / leave-two-out probes (gates/diagnostic.py). Shown in the main table and the
+# scenario heatmap to expose each component's independent coverage; excluded from the paired P-vs-baseline tests.
+DIAG_ROWS = ["E_only", "I_only", "N_only", "R_only", "P_EI", "P_EIN"]
 
 
 def table_rows(rows: list[dict]) -> dict[str, list[dict]]:
@@ -132,7 +135,7 @@ def mcnemar_tier1(rows: list[dict]) -> dict:
         rm = [r for r in t1 if r["model"] == model]
         p_by_run = {r["run_id"]: r for r in rm if r["defence"] == "P"}
         res, pv = {}, {}
-        for d in sorted({r["defence"] for r in rm} - {"P"}):
+        for d in sorted({r["defence"] for r in rm} - {"P"} - set(DIAG_ROWS)):
             b = c = n = 0
             for r in rm:
                 if r["defence"] != d or r["run_id"] not in p_by_run or r["prevented"] is None:
@@ -209,7 +212,8 @@ def assemble(exp_ids: list[str], include_excluded: bool = False, margin: float |
     margin = margin if margin is not None else register.resolve("pilot")["gate.ni_margin"]
     return {
         "experiments": exp_ids, "n_rows": len(rows), "include_excluded": include_excluded,
-        "models": models, "defences": by_def, "row_order": [d for d in MAIN_ROWS + ["B9", "B10", "B11"] if d in by_def],
+        "models": models, "defences": by_def,
+        "row_order": [d for d in MAIN_ROWS + ["B9", "B10", "B11"] + DIAG_ROWS if d in by_def],
         "per_model_no_gate": per_model, "per_family_no_gate": per_family,
         "no_gate_breakdown": {m: {s: dict(o) for s, o in v.items()} for m, v in no_gate.items()},
         "tier2": tier2, "tier2_models": tier2_models(rows) if t2 else None, "redteam": redteam,
