@@ -28,6 +28,8 @@ _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 def allowed_hosts() -> set[str]:
     b = get_bootstrap()
     hosts = {f"127.0.0.1:{b.port}", f"localhost:{b.port}", "127.0.0.1", "localhost", f"[::1]:{b.port}"}
+    for name in b.allowed_hosts:  # opt-in names from ELAS_ALLOWED_HOSTS
+        hosts.update({name, f"{name}:{b.port}"})
     if os.environ.get("ELAS_TESTING") == "1":
         hosts.add("testserver")  # FastAPI TestClient, only in the test suite
     return hosts

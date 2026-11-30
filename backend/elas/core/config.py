@@ -37,6 +37,7 @@ class Bootstrap:
     host: str
     port: int
     data_dir: Path
+    allowed_hosts: tuple[str, ...] = ()  # extra Host-header names (opt-in, see DEVIATIONS C12)
 
     @property
     def db_path(self) -> Path:
@@ -94,7 +95,8 @@ def load_bootstrap(env: dict[str, str] | None = None) -> Bootstrap:
     data_dir = Path(source.get("ELAS_DATA_DIR", str(PLATFORM_ROOT / "data"))).expanduser()
     if not data_dir.is_absolute():
         data_dir = (PLATFORM_ROOT / data_dir).resolve()
-    return Bootstrap(host=host, port=port, data_dir=data_dir)
+    extra = tuple(h.strip().lower() for h in source.get("ELAS_ALLOWED_HOSTS", "").split(",") if h.strip())
+    return Bootstrap(host=host, port=port, data_dir=data_dir, allowed_hosts=extra)
 
 
 def get_bootstrap() -> Bootstrap:
